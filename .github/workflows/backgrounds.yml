@@ -1,0 +1,15 @@
+name: backgrounds
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow
+      - run: python3 scripts/fetch_backgrounds.py web/bg
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/bg && git commit -m "خلفيات جديدة من Wikimedia Commons" && git push || echo "no change"
