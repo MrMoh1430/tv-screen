@@ -84,6 +84,7 @@ public class MainActivity extends Activity {
             o.put("pkg", pkg);
             o.put("label", String.valueOf(r.loadLabel(pm)));
             o.put("icon", iconData(r, pm));
+            o.put("sys", pm.getLeanbackLaunchIntentForPackage(pkg) == null); // تطبيق مو مصمم للتلفزيون
             list.add(o);
           } catch (Exception ignored) {}
         }

@@ -17,14 +17,15 @@
 
   // سامسونج Tizen
   if (window.tizen && tizen.application) {
-    var SKIP = /widget|service|org\.tizen|com\.samsung\.tv\.(store|csfs)|MrMohItvTv/i;
+    // تطبيقات المتجر في سامسونج: رقم الحزمة ١٠ أحرف ثم نقطة (مثل 9Ur5IzDKqV.TizenYouTube) أو رقم طويل قديم
+    var USER = /^([A-Za-z0-9]{10}\.[A-Za-z0-9_]+|\d{6,})$/;
     window.TVHOST = {
       name: "tizen",
       apps: function (cb) {
         try {
           tizen.application.getAppsInfo(function (list) {
-            cb(list.filter(function (a) { return a.show !== false && a.name && !SKIP.test(a.id); })
-              .map(function (a) { return { pkg: a.id, label: a.name, icon: iconUrl(a.iconPath) }; })
+            cb(list.filter(function (a) { return a.show !== false && a.name && a.id.indexOf("MrMohItvTv") !== 0; })
+              .map(function (a) { return { pkg: a.id, label: a.name, icon: iconUrl(a.iconPath), sys: !USER.test(a.id) }; })
               .sort(function (x, y) { return x.label.localeCompare(y.label); }));
           }, function () { cb([]); });
         } catch (e) { cb([]); }
@@ -49,7 +50,7 @@
         call("luna://com.webos.applicationManager/listLaunchPoints", {}, function (r) {
           var lp = (r && r.launchPoints) || [];
           cb(lp.filter(function (a) { return a.title && a.id !== "com.mrmoh.itv" && a.id.indexOf("com.webos.app.inputcommon") < 0; })
-            .map(function (a) { return { pkg: a.id, label: a.title, icon: iconUrl(a.largeIcon || a.icon), params: a.params }; })
+            .map(function (a) { return { pkg: a.id, label: a.title, icon: iconUrl(a.largeIcon || a.icon), sys: /^com\.(webos|palm|lge)\./.test(a.id) && !/hdmi|livetv/.test(a.id) }; })
             .sort(function (x, y) { return x.label.localeCompare(y.label); }));
         });
       },

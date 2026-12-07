@@ -290,7 +290,12 @@
       state.prayerTry = +now; runners.prayer();
     }
   }
-  function fit() { var k = Math.min(innerWidth / 1920, innerHeight / 1080); document.getElementById("stage").style.setProperty("--k", k); }
+  // إذا الشاشة 1920×1080 أصلًا ما نستخدم تحويل (أخف على معالج التلفزيون)
+  function fit() {
+    var k = Math.min(innerWidth / 1920, innerHeight / 1080), st = document.getElementById("stage").style;
+    if (Math.abs(k - 1) < 0.01) { st.transform = "none"; st.left = st.top = "0"; }
+    else { st.transform = ""; st.left = st.top = ""; st.setProperty("--k", k); }
+  }
   addEventListener("resize", fit); fit();
 
   $("cityName").textContent = CITY.ar; $("wCity").textContent = CITY.ar;

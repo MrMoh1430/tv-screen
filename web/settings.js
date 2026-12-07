@@ -38,6 +38,7 @@
       ["bgEvery", "تبديل الصورة كل", [[10, "١٠ دقائق"], [30, "٣٠ دقيقة"], [60, "ساعة"], [1440, "يوم"]]],
       ["accent", "اللون المميز", ACCENTS.map(function (a) { return [a[0], a[1]]; })],
       ["cards", "شكل البطاقات", [["glass", "زجاجي ضبابي"], ["light", "فاتح"], ["clear", "شفاف"], ["normal", "عادي"], ["dark", "غامق"]]],
+      ["perf", "الأداء", [["auto", "تلقائي"], ["lite", "خفيف وسريع"], ["full", "كل التأثيرات (للأجهزة القوية)"]]],
       ["clock24", "نظام الساعة", [[false, "١٢ ساعة"], [true, "٢٤ ساعة"]]],
       ["digits", "الأرقام", [["ar", "عربية ١٢٣"], ["en", "إنجليزية 123"]]]
     ]],
@@ -52,7 +53,8 @@
       ["news", "المصدر", K.news.map(function (n) { return [n[0], n[1]]; })],
       ["newsCount", "عدد الأخبار", [[3, "٣"], [4, "٤"], [5, "٥"]]]
     ]],
-    ["الطقس", [["weatherDays", "أيام التوقعات", [[3, "٣ أيام"], [5, "٥ أيام"]]]]]
+    ["الطقس", [["weatherDays", "أيام التوقعات", [[3, "٣ أيام"], [5, "٥ أيام"]]]]],
+    ["_", [["showSystemApps", "تطبيقات النظام", [[false, "مخفية"], [true, "ظاهرة"]]]]]
   ];
   var H = window.TVHOST, hasApps = !!H;
   var changed = false;
@@ -64,13 +66,16 @@
   function buildPanel() {
     var h = '<div class="panel-head"><h2>الإعدادات</h2><span class="muted">الأسهم للتنقل، يمين ويسار للتغيير، رجوع للحفظ</span></div><div class="panel-body">';
     SCHEMA.forEach(function (g) {
+      if (g[0] === "_") return;
       h += "<h3>" + g[0] + "</h3>";
       g[1].forEach(function (r) {
         if (r[3] === "apps" && !hasApps) return;
         h += '<div class="row focusable" tabindex="-1" data-k="' + r[0] + '"><span>' + r[1] + '</span><span class="val">‹ <b>' + esc(valLabel(r)) + "</b> ›</span></div>";
       });
     });
-    if (hasApps) h += '<h3>التطبيقات</h3><div class="row focusable" tabindex="-1" data-act="pickFav"><span>اختيار التطبيقات المفضلة</span><span class="val">OK</span></div>';
+    if (hasApps) h += '<h3>التطبيقات</h3><div class="row focusable" tabindex="-1" data-act="pickFav"><span>اختيار التطبيقات المفضلة</span><span class="val">OK</span></div>' +
+      '<div class="row focusable" tabindex="-1" data-act="pickHide"><span>إخفاء تطبيقات من القائمة</span><span class="val">OK</span></div>' +
+      '<div class="row focusable" tabindex="-1" data-k="showSystemApps"><span>تطبيقات النظام</span><span class="val">‹ <b>' + (S.showSystemApps ? "ظاهرة" : "مخفية") + '</b> ›</span></div>';
     h += '<h3>عام</h3><div class="row focusable" tabindex="-1" data-act="reset"><span>إرجاع كل الإعدادات للأصل</span><span class="val">OK</span></div>';
     h += '<div class="row focusable" tabindex="-1" data-act="close"><span>حفظ وإغلاق</span><span class="val">OK</span></div></div>';
     $("settings").innerHTML = h;
@@ -89,7 +94,8 @@
     var a = el.getAttribute("data-act");
     if (a === "close") return closeLayer();
     if (a === "reset") { localStorage.removeItem("tv.settings"); location.reload(); return; }
-    if (a === "pickFav") return openApps(true);
+    if (a === "pickFav") return openApps("fav");
+    if (a === "pickHide") return openApps("hide");
     cycle(el, 1);
   }
 
@@ -104,19 +110,30 @@
 
   // ---------- التطبيقات (أندرويد) ----------
   var APPS = [];
-  function loadApps(cb) { H.apps(function (list) { APPS = list || []; cb(); }); }
-  function tile(a, fav) {
-    return '<div class="app focusable" tabindex="-1" data-pkg="' + esc(a.pkg) + '">' + (a.icon ? '<img src="' + esc(a.icon) + '" alt="">' : "") +
-      "<span>" + esc(a.label) + "</span>" + (fav ? '<i class="star">★</i>' : "") + "</div>";
+  var appsAt = 0;
+  function visible(a) { return S.hiddenApps.indexOf(a.pkg) < 0 && (S.showSystemApps || !a.sys); }
+  // نجيب القائمة مرة كل ١٠ دقائق بس، لأن قراءتها ثقيلة على التلفزيون
+  function loadApps(cb) {
+    if (APPS.length && Date.now() - appsAt < 600000) return cb();
+    H.apps(function (list) { APPS = list || []; appsAt = Date.now(); cb(); });
   }
-  var picking = false;
+  function tile(a, fav, hid) {
+    return '<div class="app focusable' + (hid ? " hid" : "") + '" tabindex="-1" data-pkg="' + esc(a.pkg) + '">' +
+      (a.icon ? '<img src="' + esc(a.icon) + '" alt="" onerror="this.style.display=\'none\'">' : "") +
+      "<span>" + esc(a.label) + "</span>" + (fav ? '<i class="star">★</i>' : "") + (hid ? '<i class="star">مخفي</i>' : "") + "</div>";
+  }
+  var picking = false; // false أو "fav" أو "hide"
   function openApps(pick) {
-    picking = !!pick;
+    picking = pick || false;
     $("settings").hidden = true; $("allApps").hidden = false; layer = "apps";
     $("allApps").innerHTML = '<div class="panel-head"><h2>كل التطبيقات</h2></div><p class="muted">جاري التحميل…</p>';
     loadApps(function () {
-    $("allApps").innerHTML = '<div class="panel-head"><h2>' + (picking ? "اختر المفضلة (OK للتثبيت)" : "كل التطبيقات") + '</h2><span class="muted">رجوع للإغلاق</span></div><div class="grid">' +
-      (APPS.length ? APPS.map(function (a) { return tile(a, picking && S.favApps.indexOf(a.pkg) >= 0); }).join("")
+    var list = picking === "hide" ? APPS.filter(function (a) { return S.showSystemApps || !a.sys; }) : APPS.filter(visible);
+    var title = picking === "fav" ? "اختر المفضلة (OK للتثبيت)" : picking === "hide" ? "اختر التطبيقات اللي تبي تخفيها (OK)" : "كل التطبيقات";
+    $("allApps").innerHTML = '<div class="panel-head"><h2>' + title + '</h2><span class="muted">رجوع للإغلاق</span></div><div class="grid">' +
+      (list.length ? list.map(function (a) {
+        return tile(a, picking === "fav" && S.favApps.indexOf(a.pkg) >= 0, picking === "hide" && S.hiddenApps.indexOf(a.pkg) >= 0);
+      }).join("")
         : '<p class="muted">التلفزيون ما سمح بعرض التطبيقات. استخدم زر Home في الريموت.</p>') + "</div>";
     focusFirst();
     });
@@ -126,11 +143,12 @@
     if (pkg === "__all") return openApps(false);
     if (pkg === "__settings") return H.systemSettings && H.systemSettings();
     if (layer === "apps" && picking) {
-      var i = S.favApps.indexOf(pkg);
-      if (i >= 0) S.favApps.splice(i, 1); else S.favApps.push(pkg);
+      var arr = picking === "fav" ? S.favApps : S.hiddenApps, i = arr.indexOf(pkg);
+      if (i >= 0) arr.splice(i, 1); else arr.push(pkg);
       persist(); changed = true;
       var st = el.querySelector(".star");
-      if (st) st.remove(); else el.insertAdjacentHTML("beforeend", '<i class="star">★</i>');
+      if (st) { st.parentNode.removeChild(st); el.classList.remove("hid"); }
+      else { el.insertAdjacentHTML("beforeend", '<i class="star">' + (picking === "fav" ? "★" : "مخفي") + "</i>"); if (picking === "hide") el.classList.add("hid"); }
       return;
     }
     H.launch(pkg);
@@ -139,7 +157,7 @@
     if (!hasApps || !S.showApps) return;
     loadApps(function () {
     if (!APPS.length) return;
-    var fav = S.favApps.length ? S.favApps : APPS.slice(0, 7).map(function (a) { return a.pkg; });
+    var fav = S.favApps.length ? S.favApps : APPS.filter(visible).slice(0, 7).map(function (a) { return a.pkg; });
     var list = fav.map(function (p) { return APPS.filter(function (a) { return a.pkg === p; })[0]; }).filter(Boolean);
     $("appsRow").innerHTML = list.map(function (a) { return tile(a); }).join("") + tile({ pkg: "__all", label: "كل التطبيقات" });
     $("appsRow").hidden = false; document.body.classList.add("has-apps");
@@ -206,7 +224,13 @@
     r.setProperty("--gold", ac[2]); r.setProperty("--acc-soft", rgba(ac[2], .2)); r.setProperty("--acc-focus", rgba(ac[2], .92)); r.setProperty("--on-acc", ac[3]);
     var P = { glass: "rgba(18,22,34,.34)", light: "rgba(255,255,255,.78)", clear: "rgba(10,12,22,.26)", normal: "rgba(10,12,22,.52)", dark: "rgba(6,8,14,.8)" };
     r.setProperty("--panel", P[S.cards] || P.normal);
-    b.classList.toggle("glass", S.cards === "glass" || S.cards === "light");
+    // على التلفزيون نطفي الضبابية والظلال لأنها تعلّق المعالج وتسبب كراش
+    var isTV = !!window.TVHOST || /Tizen|Web0S|webOS|SMART-TV|SmartTV|Android TV|BRAVIA|AFT/i.test(navigator.userAgent);
+    var lite = S.perf === "lite" || (S.perf === "auto" && isTV);
+    b.classList.toggle("lite", lite);
+    if (lite && S.cards === "glass") r.setProperty("--panel", "rgba(16,20,32,.62)");
+    if (lite && S.cards === "light") r.setProperty("--panel", "rgba(250,251,253,.9)");
+    b.classList.toggle("glass", !lite && (S.cards === "glass" || S.cards === "light"));
     b.classList.toggle("theme-light", S.cards === "light");
     [["showClock", "no-clock"], ["showDhikr", "no-dhikr"], ["showPrayer", "no-prayer"], ["showMatch", "no-match"], ["showLast", "no-last"],
       ["showWeather", "no-weather"], ["showNews", "no-news"]].forEach(function (p) { b.classList.toggle(p[1], !S[p[0]]); });
@@ -225,12 +249,17 @@
     var pool = S.bgPick === "all" ? L : L.filter(function (b) { return b.file === S.bgPick; });
     if (!pool.length) pool = L;
     var i = 0;
+    var tries = 0;
     function show() {
       var next = ph[1 - cur], img = new Image();
+      img.onerror = function () { // صورة ما فتحت: نروح للي بعدها بدل ما تطلع الشاشة فاضية
+        if (++tries < pool.length) { i = (i + 1) % pool.length; show(); }
+      };
       img.onload = function () {
+        tries = 0;
         next.style.backgroundImage = "url('bg/" + pool[i].file + "')";
         next.classList.add("on"); ph[cur].classList.remove("on"); cur = 1 - cur;
-        $("photoCap").textContent = pool[i].name + " · " + pool[i].by + " · " + pool[i].lic;
+        $("photoCap").textContent = [pool[i].name, pool[i].by, pool[i].lic].filter(Boolean).join(" · ");
       };
       img.src = "bg/" + pool[i].file;
     }

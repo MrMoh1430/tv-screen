@@ -4,6 +4,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/dist"; rm -rf "$OUT"; mkdir -p "$OUT/webos" "$OUT/tizen"
 
+# أي صورة في web/bg تدخل قائمة الخلفيات تلقائيًا
+python3 "$ROOT/scripts/bg_list.py" "$ROOT/web/bg"
+
 # webOS
 cp -r "$ROOT/web/." "$OUT/webos/"
 cp "$ROOT/tv/webos/appinfo.json" "$ROOT/tv/icons/icon-80.png" "$ROOT/tv/icons/icon-130.png" "$OUT/webos/"
