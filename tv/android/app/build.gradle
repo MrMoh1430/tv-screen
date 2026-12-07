@@ -1,0 +1,25 @@
+plugins { id "com.android.application" }
+android {
+  namespace "com.mrmoh.tvscreen"
+  compileSdk 35
+  defaultConfig {
+    applicationId "com.mrmoh.tvscreen"
+    minSdk 21
+    targetSdk 35
+    versionCode 1
+    versionName "0.1.0"
+  }
+  signingConfigs {
+    shared {
+      storeFile file("../tvscreen.keystore")
+      storePassword "tvscreen"
+      keyAlias "tvscreen"
+      keyPassword "tvscreen"
+    }
+  }
+  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.shared } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  sourceSets { main { assets.srcDirs = ["build/webassets"] } }
+}
+tasks.register("copyWeb", Copy) { from("../../../web"); into("build/webassets/web") }
+preBuild.dependsOn("copyWeb")

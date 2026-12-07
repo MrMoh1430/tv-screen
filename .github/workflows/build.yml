@@ -15,10 +15,20 @@ jobs:
           node-version: 22
       - run: npm i -g @webos-tools/cli@3.2.6
       - run: ./scripts/build.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: بناء تطبيق أندرويد
+        working-directory: tv/android
+        run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../../dist/tvscreen-android.apk
       - name: نشر آخر نسخة
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest -y --cleanup-tag || true
-          gh release create latest dist/*.ipk dist/tvscreen-tizen-unsigned.zip \
+          gh release create latest dist/*.ipk dist/tvscreen-tizen-unsigned.zip dist/tvscreen-android.apk \
             --title "آخر نسخة" --notes "تُبنى تلقائيًا من main" --latest

@@ -14,3 +14,11 @@
     if (e.keyCode === 10009 && window.tizen) { try { tizen.application.getCurrentApplication().exit(); } catch (x) {} }
   });
 })();
+// أندرويد: تلميح صغير إن زر OK يفتح التطبيقات
+window.showAppsHint = function () {
+  var n = document.getElementById("sampleNote");
+  var h = document.createElement("div");
+  h.className = "sample"; h.style.bottom = "60px"; h.textContent = "اضغط OK لعرض التطبيقات";
+  n.parentNode.appendChild(h);
+  setTimeout(function () { h.remove(); }, 8000);
+};
