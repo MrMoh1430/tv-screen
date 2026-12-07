@@ -71,17 +71,22 @@
     });
   }, C.refreshMinutes.matches);
 
+  // الأخبار: نقرأ RSS مباشرة، وإذا منعها المتصفح (CORS) نمرّ عبر rss2json المجاني
+  function cleanTitle(t, s) { if (s && t.slice(-s.length) === s) t = t.slice(0, -s.length).replace(/\s*-\s*$/, ""); return t; }
+  function splitSrc(t) { var m = t.match(/^(.*)\s+-\s+([^-]+)$/); return m ? { title: m[1], src: m[2] } : { title: t, src: "" }; }
   source("news", function () {
     return getText(C.newsRss).then(function (xml) {
       var doc = new DOMParser().parseFromString(xml, "text/xml");
-      var items = Array.prototype.slice.call(doc.getElementsByTagName("item"), 0, 4).map(function (it) {
+      return Array.prototype.slice.call(doc.getElementsByTagName("item"), 0, 4).map(function (it) {
         var t = (it.getElementsByTagName("title")[0] || {}).textContent || "";
         var s = (it.getElementsByTagName("source")[0] || {}).textContent || "";
-        if (s && t.slice(-s.length) === s) t = t.slice(0, -s.length).replace(/\s*-\s*$/, "");
-        return { title: t, src: s };
+        return { title: cleanTitle(t, s), src: s };
       });
-      if (!items.length) throw new Error("empty"); return items;
-    });
+    }).catch(function () {
+      return getJSON("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(C.newsRss)).then(function (j) {
+        return (j.items || []).slice(0, 4).map(function (it) { return splitSrc(it.title || ""); });
+      });
+    }).then(function (items) { if (!items.length) throw new Error("empty"); return items; });
   }, C.refreshMinutes.news);
 
   // ---------- الأسماء بالعربي ----------

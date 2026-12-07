@@ -1,0 +1,14 @@
+{
+  "id": "com.mrmoh.tvscreen",
+  "version": "0.1.0",
+  "vendor": "MrMoh1430",
+  "type": "web",
+  "main": "index.html",
+  "title": "شاشة البيت",
+  "icon": "icon-80.png",
+  "largeIcon": "icon-130.png",
+  "bgColor": "#0b1430",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "requiredACG": []
+}
