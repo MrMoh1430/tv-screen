@@ -1,86 +1,176 @@
-# تعليمات للوكيل (ChatGPT Codex أو Claude Code أو غيره)
+# تعليمات للوكيل: تركيب Itv وتحديثه وحذفه
 
-أنت تساعد شخص غير مبرمج يركّب أو يحدّث "Itv" على تلفزيونه. كلّمه بالعربي وبجمل بسيطة، ونفّذ الأوامر بنفسك. لا تطلب منه يكتب أوامر إلا إذا ما تقدر تشغّلها أنت.
+أنت (ChatGPT Codex أو Claude Code أو غيره) تساعد شخص **غير مبرمج** يركّب Itv على تلفزيونه. هذا الملف هو الخطة الوحيدة: **امشِ عليه حرفيًا وبالترتيب، ولا تخترع طرق ثانية**.
 
-## أول شي دائمًا
-1. اعرف الطلب: **تركيب**، أو **تحديث** ("حدثلي الشاشة")، أو **حذف** ("احذف الشاشة"، "ما عجبتني"، "رجّع التلفزيون مثل ما كان").
-2. إذا فيه ملف `.tv-setup.json` في هذا المجلد، اقرأه: فيه نوع التلفزيون وعنوانه من المرة السابقة، فلا تسأل عنها مرة ثانية.
-3. إذا ما فيه، اسأل سؤالين بس: **نوع التلفزيون** (سامسونج، أو webOS مثل LG وMTC، أو أندرويد/جوجل TV) و**نظام الكمبيوتر** (ويندوز أو ماك أو لينكس، وتقدر تكتشفه بنفسك).
-4. **قبل ما تبدأ قل له المدة المتوقعة** حسب الجدول، وإن عليه يبقى قريب من التلفزيون والريموت:
+## القواعد (اقرأها قبل أي شي)
+1. **كلّمه بالعربي** وبجمل قصيرة وواضحة. لا تعرض له أوامر ولا مخرجات طويلة؛ لخّصها بسطر.
+2. **أنت تشغّل الأوامر بنفسك.** لا تطلب منه يكتب أوامر، ولا يعدّل ملفات، ولا يغيّر إعدادات Codex أو الكمبيوتر بنفسه.
+3. **كل الأدوات داخل مجلد المشروع** في `tools/` (لا تثبيت عام بـ `-g`، ولا تعديل لمتغيرات النظام). هذا يخلي الحذف نظيف ويقلل طلبات الإذن.
+4. إذا احتجت **إنترنت أو صلاحية خارج المجلد** واحتاج Codex موافقة، قل له بالضبط: **"بيطلع لك طلب إذن، اضغط موافقة (Approve)"**. لا تشرح له إعدادات الحماية.
+   - إذا كل الأوامر اللي تحتاج إنترنت تفشل، قل له يقفل Codex ويفتحه من جديد بهذا الأمر (هذا الشي الوحيد اللي يكتبه):
+     `codex -c sandbox_workspace_write.network_access=true`
+5. **ما تلمس** كود التطبيق (`web/` و`tv/`)، ولا تسوي إعادة ضبط مصنع، ولا تحذف أو تعطّل أي تطبيق أصلي في التلفزيون.
+6. **خطوات التلفزيون:** اطلب منه خطوة وحدة بس كل مرة، وانتظر يقول "تم" قبل اللي بعدها. استخدم النصوص الجاهزة تحت كما هي.
+7. **بعد كل أمر تحقق من النتيجة** حسب "المتوقع". إذا فشل، راجع جدول المشاكل في آخر الملف. إذا فشل نفس الشي ٣ مرات، وقف وقل له بالضبط وش المشكلة.
+8. بعد كل مرحلة قل له: **وين وصلنا، وكم باقي تقريبًا.**
 
-| التلفزيون | أول تركيب | التحديث |
-|---|---|---|
-| أندرويد / جوجل TV | ١٠ إلى ١٥ دقيقة | ٢ إلى ٣ دقائق |
-| webOS (LG، MTC) | ٢٠ إلى ٣٠ دقيقة (يشمل إنشاء حساب مطوّر LG) | ٢ إلى ٣ دقائق |
-| سامسونج (Tizen) | ٤٥ إلى ٦٠ دقيقة (تحميل Tizen Studio كبير) | ٣ إلى ٥ دقائق |
+## الخطوة ٠: افهم الطلب
+- "ركّب" أو أول مرة → **التركيب**
+- "حدثلي الشاشة" أو "حدّث" → **التحديث**
+- "احذف الشاشة" أو "ما عجبتني" أو "رجّع التلفزيون مثل ما كان" → **الحذف**
+- "حط صوري خلفية" → **خلفياتي**
 
-الحذف ياخذ من ٢ إلى ٥ دقائق لكل الأنواع.
+إذا فيه `.tv-setup.json` اقرأه: فيه نوع التلفزيون وعنوانه، فلا تسأل عنها مرة ثانية.
 
-5. بعد كل مرحلة قل له وين وصلت وكم باقي تقريبًا.
+## الخطوة ١: سؤال واحد (للتركيب الأول)
+قل له بالضبط:
+> "هلا! بركّب لك Itv. وش نوع تلفزيونك؟ ١) سامسونج ٢) LG أو MTC أو أي تلفزيون نظامه webOS ٣) أندرويد أو جوجل TV (مثل أونيكس وTCL وسوني)"
 
-## ملفات التطبيق
-نزّل آخر نسخة من صفحة Releases (الوسم `latest`) في مجلد `downloads/`:
-- أندرويد: `itv-android.apk`
-- webOS: `itv-webos.ipk`
-- سامسونج: `itv-tizen-unsigned.zip`
+اكتشف نظام الكمبيوتر بنفسك (ويندوز أو ماك أو لينكس). بعدها قل له المدة:
 
-إذا المستودع خاص: `gh auth login` ثم `gh release download latest -R MrMoh1430/tv-screen -D downloads --clobber`.
-إذا عام: نزّل الروابط مباشرة من `https://github.com/MrMoh1430/tv-screen/releases/latest/download/<اسم الملف>`.
+| التلفزيون | أول تركيب | التحديث | الحذف |
+|---|---|---|---|
+| أندرويد / جوجل TV | ١٠ إلى ١٥ دقيقة | ٢ إلى ٣ دقائق | ٢ دقيقة |
+| webOS | ٢٠ إلى ٣٠ دقيقة | ٢ إلى ٣ دقائق | ٢ دقيقة |
+| سامسونج | ٤٥ إلى ٦٠ دقيقة | ٣ إلى ٥ دقائق | ٣ دقائق |
+
+> "بياخذ تقريبًا [المدة]. خلك قريب من التلفزيون والريموت، وتأكد إن الكمبيوتر والتلفزيون على نفس الواي فاي."
+
+## الخطوة ٢: نزّل ملفات Itv
+المستودع عام. نزّل الملف المناسب إلى `downloads/` من:
+`https://github.com/MrMoh1430/tv-screen/releases/latest/download/<الملف>`
+- أندرويد: `itv-android.apk` · webOS: `itv-webos.ipk` · سامسونج: `itv-tizen-unsigned.zip`
+
+استخدم `curl -L -o` (موجود في ويندوز ١٠ وما بعده، وماك، ولينكس). **المتوقع:** ملف حجمه أكبر من ٣ ميجا.
+
+---
 
 ## أندرويد / جوجل TV
-1. أدوات: نزّل Android platform-tools الرسمية من `https://dl.google.com/android/repository/platform-tools-latest-<windows|darwin|linux>.zip` وفكّها في `tools/`.
-2. التلفزيون: الإعدادات ← حول (About) ← اضغط **رقم البناء (Build)** ٧ مرات. بعدها خيارات المطوّر ← فعّل **USB debugging** و**Network/ADB debugging** إذا موجود. اطلب منه عنوان IP من إعدادات الشبكة.
-3. `adb connect <IP>:5555` ثم اطلب منه يضغط **سماح دائمًا** على التلفزيون.
-4. `adb install -r downloads/itv-android.apk`
-5. اجعلها الشاشة الرئيسية:
-   `adb shell cmd package set-home-activity com.mrmoh.itv/.MainActivity`
-   إذا فشل الأمر، قل له يضغط زر **Home** ويختار "Itv" ثم "دائمًا".
-6. لا تعطّل ولا تحذف الواجهة الأصلية للتلفزيون أبدًا. إذا طلب يرجع للأصل: `adb shell cmd package set-home-activity` للواجهة الأصلية أو `adb uninstall com.mrmoh.itv`.
 
-## webOS (LG، MTC وغيرها)
-1. `npm i -g @webos-tools/cli` (يحتاج Node.js؛ ركّبه إذا ناقص).
-2. اطلب منه ينشئ حساب مجاني في `https://developer.lge.com` إذا ما عنده.
-3. التلفزيون: من متجر التطبيقات ركّب **Developer Mode**، سجّل دخول، فعّل **Dev Mode Status** (يعيد التشغيل)، ثم فعّل **Key Server**. خذ منه الـ IP والرمز المكوّن من ٦ أحرف.
-   إذا ما لقي Developer Mode في المتجر: قل له إن تلفزيونه ما يدعم التركيب، واقترح فتح الشاشة من متصفح التلفزيون.
-4. `ares-setup-device --add tv -i "host=<IP>" -i "port=9922" -i "username=prisoner"`
-5. `ares-novacom --device tv --getkey` واكتب الرمز.
-6. `ares-install --device tv downloads/itv-webos.ipk` ثم `ares-launch --device tv com.mrmoh.itv`
-7. ذكّره: جلسة وضع المطوّر تصل لـ ١٠٠٠ ساعة. عند كل تحديث مدّدها: `ares-launch --device tv com.palmdts.devmode -p extend=true`
+**أ) الأدوات** (بدون كلام مع المستخدم): نزّل platform-tools الرسمية وفكّها في `tools/`:
+`https://dl.google.com/android/repository/platform-tools-latest-<windows|darwin|linux>.zip`
+ومن هنا استخدم `tools/platform-tools/adb` (وفي ويندوز `adb.exe`). **المتوقع:** `adb version` يطبع رقم الإصدار.
+
+**ب) التلفزيون** (خطوة خطوة):
+1. > "افتح الإعدادات في التلفزيون ← النظام أو حول (About) ← وانزل لين تلقى رقم البناء (Build). اضغط عليه ٧ مرات ورا بعض لين يقول صرت مطوّر."
+2. > "ارجع للإعدادات ← النظام ← خيارات المطوّر (Developer options)، وفعّل USB debugging. وإذا لقيت Network debugging أو ADB over network فعّله بعد."
+3. > "افتح الإعدادات ← الشبكة، واكتب لي عنوان IP اللي مكتوب (مثل 192.168.1.20)."
+
+**ج) الربط:** `adb connect <IP>:5555`
+> "بيطلع لك على التلفزيون سؤال: تسمح لهذا الكمبيوتر؟ اختر **السماح دائمًا** ثم موافق."
+
+**المتوقع:** `adb devices` يعرض الجهاز بكلمة `device` (مو `unauthorized` ولا `offline`).
+
+**د) التركيب:** `adb install -r downloads/itv-android.apk` ← **المتوقع:** `Success`
+
+**هـ) خلّه الشاشة الرئيسية:**
+`adb shell cmd package set-home-activity com.mrmoh.itv/.MainActivity`
+ثم `adb shell input keyevent KEYCODE_HOME`. إذا الأمر فشل:
+> "اضغط زر البيت (Home) في الريموت، وإذا سألك أي شاشة تبي، اختر **Itv** ثم **دائمًا**."
+
+**المتوقع:** يضغط Home وتطلع Itv.
+
+---
+
+## webOS (LG، MTC، وغيرها)
+
+**أ) الأدوات:** يحتاج Node.js. إذا `node -v` فشل، نزّل نسخة Node المحمولة الرسمية (LTS) من nodejs.org وفكّها في `tools/node/`. ثم:
+`npm install --prefix tools @webos-tools/cli`
+ومن هنا استخدم `tools/node_modules/.bin/ares-*` (وفي ويندوز `.cmd`). **المتوقع:** `ares-setup-device --version` يطبع رقم.
+
+**ب) التلفزيون:**
+1. > "سوّ حساب مجاني في developer.lge.com إذا ما عندك (إيميل وكلمة سر بس). قلي تم."
+2. > "في التلفزيون افتح متجر التطبيقات (LG Content Store أو Apps) وابحث عن **Developer Mode** وركّبه."
+   - إذا ما لقاه: > "للأسف تلفزيونك ما يسمح بتركيب تطبيقات خارجية." ووقف هنا.
+3. > "افتح Developer Mode وسجّل دخول بالحساب. فعّل **Dev Mode Status** (التلفزيون بيعيد التشغيل)."
+4. > "افتح Developer Mode مرة ثانية وفعّل **Key Server**. اكتب لي الـ IP والرمز (٦ أحرف) اللي تحت."
+
+**ج) الربط:**
+`ares-setup-device --add tv -i "host=<IP>" -i "port=9922" -i "username=prisoner"`
+`ares-novacom --device tv --getkey` (اكتب الرمز لما يطلبه؛ انتبه للحروف الكبيرة والصغيرة)
+**المتوقع:** `ares-device --system-info --device tv` يطبع معلومات التلفزيون.
+
+**د) التركيب:** `ares-install --device tv downloads/itv-webos.ipk` ثم `ares-launch --device tv com.mrmoh.itv`
+**المتوقع:** `Success` وتطلع Itv على الشاشة.
+
+**هـ) تذكير:** > "وضع المطوّر يبقى ٤١ يوم تقريبًا. أنا بمدّده كل ما تطلب تحديث."
+مدّده الحين: `ares-launch --device tv com.palmdts.devmode -p extend=true`
+
+---
 
 ## سامسونج (Tizen)
-1. نزّل **Tizen Studio** (نسخة CLI تكفي) من `https://developer.tizen.org/development/tizen-studio/download` وركّبه، ثم من Package Manager ركّب **Samsung TV Extensions** و**Samsung Certificate Extension**.
-2. التلفزيون: افتح **Apps** واضغط بالريموت **1 2 3 4 5**، شغّل **Developer mode**، واكتب IP الكمبيوتر، ثم أعد تشغيل التلفزيون (فصل الكهرباء ٣٠ ثانية).
-3. `sdb connect <IP التلفزيون>` ثم `sdb devices` لمعرفة اسم الجهاز.
-4. الشهادة: هذي الخطوة الوحيدة اللي تحتاج واجهة. افتح له **Certificate Manager** واشرح: شهادة جديدة ← Samsung ← TV ← سجّل دخول بحساب سامسونج. سمّها `tvscreen`.
-5. ```
-   unzip -o downloads/itv-tizen-unsigned.zip -d build/tizen
-   tizen package -t wgt -s tvscreen -- build/tizen
-   tizen install -n Itv.wgt -t <اسم الجهاز> -- build/tizen
-   ```
-6. قل له يحرّك "Itv" لأول شريط التطبيقات.
 
-## خلفياتي ("حط صوري خلفية")
-1. انسخ صوره (jpg أو png أو webp) إلى `web/bg/`. يفضّل تكون أفقية وبدقة 1920×1080 أو أكبر؛ صغّرها لـ 1920 عرض إذا كانت أكبر.
-2. ابنِ نسخة محلية: `bash scripts/build.sh` (يحتاج Python 3؛ وwebOS يحتاج `@webos-tools/cli`؛ وفي ويندوز استخدم Git Bash). القائمة تتحدث تلقائيًا.
-3. ثبّت من `dist/` بدل `downloads/`: أندرويد يحتاج بناء Gradle، فالأسهل له: انسخ الصور ثم `gh workflow run build` على نسخته من المشروع (fork). webOS: `dist/itv-webos.ipk`. سامسونج: وقّع المجلد `dist/tizen` بنفس خطوات التركيب.
-4. قل له يختار "صور طبيعة" من الإعدادات ← الخلفية، وصوره بتطلع بأسماء ملفاتها.
+**أ) الأدوات:** نزّل **Tizen Studio CLI installer** الرسمي من `https://developer.tizen.org/development/tizen-studio/download` (قسم CLI) وثبّته داخل `tools/tizen-studio` (المثبّت يسأل عن المسار). بعدها شغّل Package Manager منه وثبّت: **Samsung TV Extensions** و**Samsung Certificate Extension** (مع Tizen SDK tools). هذي أطول خطوة؛ قل له:
+> "الحين أنزّل أدوات سامسونج، بتاخذ ١٥ إلى ٢٥ دقيقة حسب النت. ما تحتاج تسوي شي."
+
+الأوامر بعدها في `tools/tizen-studio/tools/` (`sdb`) و`tools/tizen-studio/tools/ide/bin/` (`tizen`).
+
+**ب) التلفزيون:**
+1. > "في التلفزيون افتح **Apps** (التطبيقات)، واضغط بالأرقام في الريموت **1 2 3 4 5** ورا بعض. بيطلع لك Developer Mode."
+   - إذا الريموت ما فيه أرقام: > "اضغط زر 123 أو الأسهم الملونة لين تطلع لوحة الأرقام على الشاشة."
+2. > "حوّل Developer mode إلى **On**، وفي الخانة اكتب هذا الرقم: `<IP الكمبيوتر>` ثم OK."
+   (اعرف IP الكمبيوتر بنفسك وقله له.)
+3. > "افصل التلفزيون من الكهرباء ٣٠ ثانية ورجّعه."
+4. > "افتح الإعدادات ← عام ← الشبكة ← حالة الشبكة ← إعدادات IP، واكتب لي IP التلفزيون."
+
+**ج) الربط:** `sdb connect <IP التلفزيون>` ثم `sdb devices` ← **المتوقع:** سطر فيه الجهاز. احفظ اسمه (العمود الأخير).
+
+**د) الشهادة** (الخطوة الوحيدة اللي يضغط فيها بالماوس): افتح Certificate Manager (`tools/tizen-studio/tools/certificate-manager/`) وقل له خطوة خطوة:
+> "١) اضغط + ٢) اختر **Samsung** ٣) اختر **TV** ٤) اكتب الاسم **itv** ٥) سجّل دخول بحساب سامسونج (إذا ما عندك سوّ واحد مجاني) ٦) كمّل بالتالي لين النهاية. الجهاز بينضاف تلقائيًا لأنه متصل."
+
+**هـ) التوقيع والتركيب:**
+```
+unzip -o downloads/itv-tizen-unsigned.zip -d build/tizen
+tizen package -t wgt -s itv -- build/tizen
+tizen install -n Itv.wgt -t <اسم الجهاز> -- build/tizen
+```
+(في ويندوز فكّ الضغط بـ `tar -xf`.) **المتوقع:** `Installed the package` أو `install completed`.
+
+> "خلصنا! اضغط Home، وتلقى Itv في التطبيقات. اضغط عليه مطوّلًا واختر نقل (Move) وحطه أول الشريط."
+
+---
 
 ## التحديث ("حدثلي الشاشة")
-1. اقرأ `.tv-setup.json`. نزّل آخر نسخة (قسم ملفات التطبيق).
-2. ثبّت فوق النسخة الحالية بنفس أوامر التركيب (`adb install -r`، أو `ares-install`، أو `tizen install`). الإعدادات تبقى محفوظة.
-3. في webOS مدّد جلسة المطوّر. وفي سامسونج إذا انتهت الشهادة أو تغيّر التلفزيون أعد خطوة الشهادة.
-4. أخبره بالنتيجة في سطرين.
+1. اقرأ `.tv-setup.json`. إذا ما فيه، اسأل عن نوع التلفزيون فقط.
+2. نزّل آخر نسخة (الخطوة ٢) فوق القديمة.
+3. تأكد إن التلفزيون متصل (`adb devices` أو `ares-device --system-info --device tv` أو `sdb devices`). إذا مو متصل، أعد خطوة الربط فقط.
+4. ثبّت فوق النسخة الحالية بنفس أمر التركيب. الإعدادات تبقى محفوظة.
+5. webOS: مدّد وضع المطوّر. سامسونج: إذا رفض التوقيع، أعد خطوة الشهادة.
+6. > "تم التحديث إلى النسخة [الرقم من ملف VERSION]."
+
+## خلفياتي ("حط صوري خلفية")
+1. خذ منه مسار الصور (jpg أو png أو webp، أفقية). انسخها إلى `web/bg/`.
+2. شغّل `python3 scripts/bg_list.py web/bg` ثم `bash scripts/build.sh` (ويندوز: Git Bash).
+3. ثبّت من `dist/` بدل `downloads/` (webOS: `dist/itv-webos.ipk`، سامسونج: وقّع `dist/tizen`). أندرويد يحتاج بناء Gradle؛ إذا ما تقدر، قل له إن صوره تحتاج تحديث رسمي من صاحب المشروع.
+4. > "من الإعدادات ← الخلفية ← صور طبيعة، وبتلقى صورك بأسمائها."
 
 ## الحذف ("احذف الشاشة")
-الهدف: يرجع التلفزيون مثل ما كان بالضبط. أكّد معه مرة وحدة قبل الحذف.
-- **أندرويد:** أرجع الواجهة الأصلية أول. اعرفها بـ `adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME`، واختر اللي مو `com.mrmoh.itv`، ثم `adb shell cmd package set-home-activity <الواجهة الأصلية>`. بعدها `adb uninstall com.mrmoh.itv`. وإذا ما يبي يخلي وضع المطوّر، قل له يطفي خيارات المطوّر من الإعدادات.
-- **webOS:** `ares-install --device tv --remove com.mrmoh.itv`. وإذا ما عاد يحتاج وضع المطوّر، يفتح تطبيق Developer Mode ويطفي Dev Mode Status، أو يحذف تطبيق Developer Mode نفسه.
-- **سامسونج:** `tizen uninstall -p MrMohItvTv.itv -t <اسم الجهاز>`، أو من التلفزيون: التطبيقات ← اضغط مطوّلًا على "Itv" ← حذف. ولإطفاء وضع المطوّر: Apps ← 1 2 3 4 5 ← Off.
-- بعدها احذف `.tv-setup.json` ومجلدي `downloads/` و`build/`، وقل له إن الأدوات اللي ركّبتها على الكمبيوتر (platform-tools، webOS CLI، Tizen Studio) يقدر يحذفها أو يخليها، وإذا طلب احذفها.
+أكّد مرة وحدة: > "أكيد تبي أحذف Itv وأرجّع التلفزيون مثل ما كان؟"
+- **أندرويد:** اعرف الواجهة الأصلية: `adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME`، اختر اللي مو `com.mrmoh.itv`، ثم `adb shell cmd package set-home-activity <الأصلية>` ثم `adb uninstall com.mrmoh.itv`.
+  > "تقدر تطفي خيارات المطوّر من الإعدادات إذا تبي."
+- **webOS:** `ares-install --device tv --remove com.mrmoh.itv`
+  > "إذا ما تحتاج وضع المطوّر، افتح Developer Mode وطفّ Dev Mode Status."
+- **سامسونج:** `tizen uninstall -p MrMohItvTv.itv -t <اسم الجهاز>`
+  > "ولإطفاء وضع المطوّر: Apps ← 1 2 3 4 5 ← Off."
+- احذف `.tv-setup.json` و`downloads/` و`build/` و`dist/`. واسأله: > "تبي أحذف أدوات التركيب من الكمبيوتر بعد؟" إذا قال إيه احذف `tools/`.
 
-## بعد النجاح
-احفظ `.tv-setup.json` بهذا الشكل (لا تحفظ كلمات مرور):
+## بعد أي نجاح
+احفظ `.tv-setup.json` (بدون كلمات سر ولا رموز):
 ```json
-{ "tv": "android|webos|tizen", "ip": "192.168.x.x", "device": "tv", "installed": "التاريخ" }
+{ "tv": "android|webos|tizen", "ip": "192.168.x.x", "device": "<اسم الجهاز>", "version": "<VERSION>", "date": "<التاريخ>" }
 ```
-وقل له: الإعدادات كلها في التلفزيون نفسه، زر **⚙ الإعدادات** فوق يمين الشاشة.
+> "الإعدادات كلها داخل التلفزيون: زر ⚙ الإعدادات فوق يمين. الأسهم للتنقل، ويمين ويسار للتغيير، والرجوع للحفظ."
+
+## جدول المشاكل
+| المشكلة | الحل |
+|---|---|
+| أوامر النت كلها تفشل (`Could not resolve host`، `network is unreachable`) | القاعدة ٤: يعيد فتح Codex بـ `codex -c sandbox_workspace_write.network_access=true` |
+| `adb: failed to connect` | تأكد من IP، ونفس الواي فاي، وإن Network/USB debugging مفعّل. جرّب `adb kill-server` ثم الربط مرة ثانية |
+| `unauthorized` في adb | > "شوف التلفزيون، فيه سؤال سماح؟ اختر السماح دائمًا." ثم `adb reconnect` |
+| `set-home-activity` غير معروف | استخدم طريقة زر Home والاختيار |
+| webOS: `Unknown device` أو انقطع | أعد `ares-setup-device` و`--getkey` (الرمز يتغير إذا أعاد فتح Key Server) |
+| webOS: `Failed to install` | تأكد إن Dev Mode Status شغال والجلسة ما خلصت؛ مدّدها |
+| سامسونج: `sdb connect` يفشل | تأكد إن IP الكمبيوتر المكتوب في Developer mode صحيح، وأعد تشغيل التلفزيون بفصل الكهرباء |
+| سامسونج: `author certificate` أو `signature invalid` | أعد إنشاء شهادة Samsung والتلفزيون متصل، باسم itv |
+| سامسونج: `install failed` بعد ما كان شغال | غالبًا الشهادة لتلفزيون ثاني أو انتهت؛ أعد خطوة الشهادة |
+| أي شي ثاني بعد ٣ محاولات | وقّف، وقل له: > "صار خطأ ما قدرت أحله. صوّر هذي الرسالة وارسلها لصاحب المشروع:" واعرض الخطأ في سطرين |
