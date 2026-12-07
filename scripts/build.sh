@@ -9,6 +9,7 @@ cp -r "$ROOT/web/." "$OUT/webos/"
 cp "$ROOT/tv/webos/appinfo.json" "$ROOT/tv/icons/icon-80.png" "$ROOT/tv/icons/icon-130.png" "$OUT/webos/"
 if command -v ares-package >/dev/null; then
   ares-package "$OUT/webos" -o "$OUT" --no-minify
+  mv "$OUT"/com.mrmoh.tvscreen_*_all.ipk "$OUT/tvscreen-webos.ipk"
 fi
 
 # Tizen: نضيف مكتبة سامسونج قبل باقي السكربتات

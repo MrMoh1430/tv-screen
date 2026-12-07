@@ -16,7 +16,7 @@ LAYOUT: لوح 1920×1080 يتكيّف مع أي شاشة؛ يسار أذكار 
 html,body{height:100%;overflow:hidden;background:#0b1430}
 body.sky-plain,html:has(.sky-plain){background:#101626}
 body{color:var(--ink);font:400 calc(26px*var(--f,1))/1.5 "Readex Pro",Tahoma,"Segoe UI",sans-serif}
-#sky{position:fixed;inset:0;width:100%;height:100%}
+#sky{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 #stars circle{fill:#fff}
 #stage{
   position:absolute;top:50%;left:50%;width:1920px;height:1080px;
@@ -24,7 +24,7 @@ body{color:var(--ink);font:400 calc(26px*var(--f,1))/1.5 "Readex Pro",Tahoma,"Se
   display:grid;grid-template-columns:500px minmax(0,1fr) 500px;gap:44px;padding:100px 64px 56px;
   direction:ltr; /* ترتيب فعلي: يسار، وسط، يمين */
 }
-.col{direction:rtl;display:flex;flex-direction:column;gap:28px;height:100%;min-height:0}
+.col{direction:rtl;display:flex;flex-direction:column;height:100%;min-height:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:28px 32px}
 .card header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px}
 h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
@@ -135,12 +135,22 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .center{justify-content:flex-start}
 
 /* خلفيات الصور */
-.photos{position:fixed;inset:0;background:#0b1430}
+.photos{position:fixed;top:0;right:0;bottom:0;left:0;background:#0b1430}
 .photos[hidden]{display:none}
-.ph{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 2.5s ease}
+.ph{position:absolute;top:0;right:0;bottom:0;left:0;background-size:cover;background-position:center;opacity:0;transition:opacity 2.5s ease}
 .ph.on{opacity:1}
-.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.05) 35%,rgba(0,0,0,.25) 75%,rgba(0,0,0,.5))}
+.shade{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.05) 35%,rgba(0,0,0,.25) 75%,rgba(0,0,0,.5))}
 .sky-photos #sky{display:none}
 @media (prefers-reduced-motion:reduce){.ph{transition:none}}
 .photo-cap{position:absolute;left:24px;bottom:14px;font-size:14px;color:rgba(255,255,255,.55);direction:rtl}
 .has-apps .photo-cap{display:none}
+
+/* بدائل gap للمتصفحات القديمة (Chromium أقل من 84) */
+.col>*+*{margin-top:28px}
+.topbar>*+*{margin-right:14px}
+.apps-row>*+*{margin-right:22px}
+.dots i+i{margin-right:8px}
+.w-now>*+*{margin-right:22px}
+.dates>*+*{margin-right:22px}
+.last>*+*,.last-row>*+*{margin-right:18px}
+@supports (inset:0){.col>*+*,.topbar>*+*,.apps-row>*+*,.dots i+i,.w-now>*+*,.dates>*+*,.last>*+*,.last-row>*+*{margin:0}.col{gap:28px}}

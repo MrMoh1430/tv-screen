@@ -45,7 +45,9 @@
         });
     }
     run(); setInterval(run, every * 60000);
+    runners[name] = run;
   }
+  var runners = {};
 
   // ---------- مصادر البيانات ----------
   source("prayer", function () {
@@ -183,7 +185,9 @@
         put($("away"), badge(n.strAwayTeam, n.strAwayTeamBadge, fav(n.strAwayTeam)));
       }
       $("league").textContent = LEAGUES[n.strLeague] || n.strLeague || "";
-      state.kick = new Date((n.strTimestamp || (n.dateEvent + "T" + (n.strTime || "00:00:00"))) + "Z");
+      var ts = n.strTimestamp || (n.dateEvent + "T" + (n.strTime || "00:00:00"));
+      state.kick = new Date(/(Z|[+-]\d\d:?\d\d)$/.test(ts) ? ts : ts + "Z"); // توقيت TheSportsDB عالمي UTC
+      if (isNaN(state.kick)) state.kick = null;
       $("kickoff").textContent = FMT_KO.format(state.kick);
       $("venue").textContent = n.strVenue ? "الملعب: " + n.strVenue : "";
     }
@@ -281,7 +285,10 @@
     $("greg").textContent = FMT_D.format(now);
     if (state.nextPrayer) $("nextIn").textContent = span(state.nextPrayer.at - now);
     if (state.kick) $("countdown").textContent = state.kick > now ? span(state.kick - now) : "جارية الآن";
-    if (state.prayer && state.prayer.day && state.prayer.day !== todayKey()) state.prayer.day = null; // يوم جديد: تحدّث المواقيت
+    // يوم جديد: نجيب مواقيت اليوم (مرة كل ١٠ دقائق إذا ما فيه نت)
+    if (state.prayer && state.prayer.day && state.prayer.day !== todayKey() && now - (state.prayerTry || 0) > 600000) {
+      state.prayerTry = +now; runners.prayer();
+    }
   }
   function fit() { var k = Math.min(innerWidth / 1920, innerHeight / 1080); document.getElementById("stage").style.setProperty("--k", k); }
   addEventListener("resize", fit); fit();
@@ -293,6 +300,4 @@
   setInterval(function () { renderPrayer(); sky(); }, 60000);
   nextDhikr(); setInterval(nextDhikr, SET.dhikrEvery * 1000);
   setInterval(function () { newsIdx++; renderNews(); }, 9000);
-  // تحديث المواقيت عند منتصف الليل
-  setInterval(function () { if (state.prayer && !state.prayer.day) location.reload(); }, 300000);
 })();

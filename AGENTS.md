@@ -21,7 +21,7 @@
 ## ملفات التطبيق
 نزّل آخر نسخة من صفحة Releases (الوسم `latest`) في مجلد `downloads/`:
 - أندرويد: `tvscreen-android.apk`
-- webOS: `com.mrmoh.tvscreen_*_all.ipk`
+- webOS: `tvscreen-webos.ipk`
 - سامسونج: `tvscreen-tizen-unsigned.zip`
 
 إذا المستودع خاص: `gh auth login` ثم `gh release download latest -R MrMoh1430/tv-screen -D downloads --clobber`.
@@ -44,7 +44,7 @@
    إذا ما لقي Developer Mode في المتجر: قل له إن تلفزيونه ما يدعم التركيب، واقترح فتح الشاشة من متصفح التلفزيون.
 4. `ares-setup-device --add tv -i "host=<IP>" -i "port=9922" -i "username=prisoner"`
 5. `ares-novacom --device tv --getkey` واكتب الرمز.
-6. `ares-install --device tv downloads/com.mrmoh.tvscreen_*_all.ipk` ثم `ares-launch --device tv com.mrmoh.tvscreen`
+6. `ares-install --device tv downloads/tvscreen-webos.ipk` ثم `ares-launch --device tv com.mrmoh.tvscreen`
 7. ذكّره: جلسة وضع المطوّر تصل لـ ١٠٠٠ ساعة. عند كل تحديث مدّدها: `ares-launch --device tv com.palmdts.devmode -p extend=true`
 
 ## سامسونج (Tizen)
@@ -55,7 +55,7 @@
 5. ```
    unzip -o downloads/tvscreen-tizen-unsigned.zip -d build/tizen
    tizen package -t wgt -s tvscreen -- build/tizen
-   tizen install -n build/tizen/*.wgt -t <اسم الجهاز>
+   tizen install -n TvScreen.wgt -t <اسم الجهاز> -- build/tizen
    ```
 6. قل له يحرّك "شاشة البيت" لأول شريط التطبيقات.
 
@@ -69,7 +69,7 @@
 الهدف: يرجع التلفزيون مثل ما كان بالضبط. أكّد معه مرة وحدة قبل الحذف.
 - **أندرويد:** أرجع الواجهة الأصلية أول. اعرفها بـ `adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME`، واختر اللي مو `com.mrmoh.tvscreen`، ثم `adb shell cmd package set-home-activity <الواجهة الأصلية>`. بعدها `adb uninstall com.mrmoh.tvscreen`. وإذا ما يبي يخلي وضع المطوّر، قل له يطفي خيارات المطوّر من الإعدادات.
 - **webOS:** `ares-install --device tv --remove com.mrmoh.tvscreen`. وإذا ما عاد يحتاج وضع المطوّر، يفتح تطبيق Developer Mode ويطفي Dev Mode Status، أو يحذف تطبيق Developer Mode نفسه.
-- **سامسونج:** `tizen uninstall -p MrMohTvSc.tvscreen -t <اسم الجهاز>`، أو من التلفزيون: التطبيقات ← اضغط مطوّلًا على "شاشة البيت" ← حذف. ولإطفاء وضع المطوّر: Apps ← 1 2 3 4 5 ← Off.
+- **سامسونج:** `tizen uninstall -p MrMohTvScr.tvscreen -t <اسم الجهاز>`، أو من التلفزيون: التطبيقات ← اضغط مطوّلًا على "شاشة البيت" ← حذف. ولإطفاء وضع المطوّر: Apps ← 1 2 3 4 5 ← Off.
 - بعدها احذف `.tv-setup.json` ومجلدي `downloads/` و`build/`، وقل له إن الأدوات اللي ركّبتها على الكمبيوتر (platform-tools، webOS CLI، Tizen Studio) يقدر يحذفها أو يخليها، وإذا طلب احذفها.
 
 ## بعد النجاح

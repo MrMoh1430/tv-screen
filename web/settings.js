@@ -24,7 +24,7 @@
     ["الأقسام", [
       ["showClock", "الساعة والتاريخ", ON], ["showDhikr", "الأذكار", ON], ["showPrayer", "مواقيت الصلاة", ON],
       ["showMatch", "المباراة القادمة", ON], ["showLast", "آخر نتيجة", ON], ["showWeather", "الطقس", ON], ["showNews", "الأخبار", ON],
-      ["showApps", "صف التطبيقات", ON, "android"]
+      ["showApps", "صف التطبيقات", ON, "apps"]
     ]],
     ["المظهر", [
       ["fontScale", "حجم الخط", [[0.85, "صغير"], [1, "عادي"], [1.15, "كبير"], [1.3, "كبير جدًا"]]],
@@ -48,7 +48,7 @@
     ]],
     ["الطقس", [["weatherDays", "أيام التوقعات", [[3, "٣ أيام"], [5, "٥ أيام"]]]]]
   ];
-  var isAndroid = !!window.AndroidTV;
+  var H = window.TVHOST, hasApps = !!H;
   var changed = false;
 
   function valLabel(row) {
@@ -60,11 +60,11 @@
     SCHEMA.forEach(function (g) {
       h += "<h3>" + g[0] + "</h3>";
       g[1].forEach(function (r) {
-        if (r[3] === "android" && !isAndroid) return;
+        if (r[3] === "apps" && !hasApps) return;
         h += '<div class="row focusable" tabindex="-1" data-k="' + r[0] + '"><span>' + r[1] + '</span><span class="val">‹ <b>' + esc(valLabel(r)) + "</b> ›</span></div>";
       });
     });
-    if (isAndroid) h += '<h3>التطبيقات</h3><div class="row focusable" tabindex="-1" data-act="pickFav"><span>اختيار التطبيقات المفضلة</span><span class="val">OK</span></div>';
+    if (hasApps) h += '<h3>التطبيقات</h3><div class="row focusable" tabindex="-1" data-act="pickFav"><span>اختيار التطبيقات المفضلة</span><span class="val">OK</span></div>';
     h += '<h3>عام</h3><div class="row focusable" tabindex="-1" data-act="reset"><span>إرجاع كل الإعدادات للأصل</span><span class="val">OK</span></div>';
     h += '<div class="row focusable" tabindex="-1" data-act="close"><span>حفظ وإغلاق</span><span class="val">OK</span></div></div>';
     $("settings").innerHTML = h;
@@ -98,22 +98,27 @@
 
   // ---------- التطبيقات (أندرويد) ----------
   var APPS = [];
-  function loadApps() { try { APPS = JSON.parse(window.AndroidTV.apps()); } catch (e) { APPS = []; } }
+  function loadApps(cb) { H.apps(function (list) { APPS = list || []; cb(); }); }
   function tile(a, fav) {
     return '<div class="app focusable" tabindex="-1" data-pkg="' + esc(a.pkg) + '">' + (a.icon ? '<img src="' + esc(a.icon) + '" alt="">' : "") +
       "<span>" + esc(a.label) + "</span>" + (fav ? '<i class="star">★</i>' : "") + "</div>";
   }
   var picking = false;
   function openApps(pick) {
-    picking = !!pick; loadApps();
+    picking = !!pick;
+    $("settings").hidden = true; $("allApps").hidden = false; layer = "apps";
+    $("allApps").innerHTML = '<div class="panel-head"><h2>كل التطبيقات</h2></div><p class="muted">جاري التحميل…</p>';
+    loadApps(function () {
     $("allApps").innerHTML = '<div class="panel-head"><h2>' + (picking ? "اختر المفضلة (OK للتثبيت)" : "كل التطبيقات") + '</h2><span class="muted">رجوع للإغلاق</span></div><div class="grid">' +
-      APPS.map(function (a) { return tile(a, picking && S.favApps.indexOf(a.pkg) >= 0); }).join("") + "</div>";
-    $("settings").hidden = true; $("allApps").hidden = false; layer = "apps"; focusFirst();
+      (APPS.length ? APPS.map(function (a) { return tile(a, picking && S.favApps.indexOf(a.pkg) >= 0); }).join("")
+        : '<p class="muted">التلفزيون ما سمح بعرض التطبيقات. استخدم زر Home في الريموت.</p>') + "</div>";
+    focusFirst();
+    });
   }
   function appPress(el) {
     var pkg = el.getAttribute("data-pkg");
     if (pkg === "__all") return openApps(false);
-    if (pkg === "__settings") return window.AndroidTV.systemSettings();
+    if (pkg === "__settings") return H.systemSettings && H.systemSettings();
     if (layer === "apps" && picking) {
       var i = S.favApps.indexOf(pkg);
       if (i >= 0) S.favApps.splice(i, 1); else S.favApps.push(pkg);
@@ -122,21 +127,24 @@
       if (st) st.remove(); else el.insertAdjacentHTML("beforeend", '<i class="star">★</i>');
       return;
     }
-    window.AndroidTV.launch(pkg);
+    H.launch(pkg);
   }
   function buildAppsRow() {
-    if (!isAndroid || !S.showApps) return;
-    loadApps();
+    if (!hasApps || !S.showApps) return;
+    loadApps(function () {
+    if (!APPS.length) return;
     var fav = S.favApps.length ? S.favApps : APPS.slice(0, 7).map(function (a) { return a.pkg; });
     var list = fav.map(function (p) { return APPS.filter(function (a) { return a.pkg === p; })[0]; }).filter(Boolean);
     $("appsRow").innerHTML = list.map(function (a) { return tile(a); }).join("") + tile({ pkg: "__all", label: "كل التطبيقات" });
     $("appsRow").hidden = false; document.body.classList.add("has-apps");
+    });
   }
 
   // ---------- الشريط العلوي ----------
   function buildTopbar() {
     var h = '<button class="tb focusable" tabindex="-1" id="btnSettings">⚙ الإعدادات</button>';
-    if (isAndroid) h += '<button class="tb focusable" tabindex="-1" id="btnApps">▦ كل التطبيقات</button><button class="tb focusable" tabindex="-1" id="btnSys">إعدادات التلفزيون</button>';
+    if (hasApps) h += '<button class="tb focusable" tabindex="-1" id="btnApps">▦ كل التطبيقات</button>';
+    if (hasApps && H.systemSettings) h += '<button class="tb focusable" tabindex="-1" id="btnSys">إعدادات التلفزيون</button>';
     $("topbar").innerHTML = h;
   }
 
@@ -165,7 +173,7 @@
   document.addEventListener("keydown", function (e) {
     var k = KEYS[e.keyCode]; if (!k) return;
     var cur = document.activeElement, isRow = cur && cur.classList && cur.classList.contains("row");
-    if (k === "back") { if (window.tvBack()) e.preventDefault(); return; }
+    if (k === "back") { if (window.tvBack()) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
     e.preventDefault();
     if (k === "ok") return press(cur);
     if (isRow && (k === "left" || k === "right")) return cycle(cur, k === "left" ? 1 : -1);
@@ -176,7 +184,7 @@
     if (cur.classList.contains("row")) return act(cur);
     if (cur.id === "btnSettings") return openSettings();
     if (cur.id === "btnApps") return openApps(false);
-    if (cur.id === "btnSys") return window.AndroidTV.systemSettings();
+    if (cur.id === "btnSys") return H.systemSettings();
     if (cur.getAttribute("data-pkg")) return appPress(cur);
   }
   document.addEventListener("click", function (e) {
