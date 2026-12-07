@@ -26,86 +26,127 @@
     ["rose", "وردي", "#ff8fb8", "#2e0616"], ["violet", "بنفسجي", "#b79bff", "#160c33"], ["orange", "برتقالي", "#ffa45c", "#2b1200"],
     ["sand", "رملي", "#e8d3b0", "#231a0c"], ["white", "أبيض", "#ffffff", "#111111"]];
   function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")"; }
+  var TEXTC = [["auto", "تلقائي", ""], ["white", "أبيض ناصع", "#ffffff"], ["cream", "كريمي", "#fbf2e0"], ["sand", "رملي", "#ecd9b4"],
+    ["sky", "أزرق سماوي", "#d6e8ff"], ["mint", "نعناعي فاتح", "#d4f7e8"], ["accent", "نفس اللون المميز", "acc"]];
+  // كل قسم صفحة خاصة: [المعرف، الاسم، الإعدادات، أزرار إضافية]
   var SCHEMA = [
-    ["الأقسام", [
-      ["showClock", "الساعة والتاريخ", ON], ["showDhikr", "الأذكار", ON], ["showPrayer", "مواقيت الصلاة", ON],
-      ["showMatch", "المباراة القادمة", ON], ["showLast", "آخر نتيجة", ON], ["showWeather", "الطقس", ON], ["showNews", "الأخبار", ON],
-      ["showApps", "صف التطبيقات", ON, "apps"]
-    ]],
-    ["المظهر", [
+    ["font", "الخط", [
       ["fontScale", "حجم الخط", [[0.85, "صغير"], [1, "عادي"], [1.15, "كبير"], [1.3, "كبير جدًا"]]],
-      ["sky", "الخلفية", [["photos", "صور طبيعة"], ["auto", "صحراء تتغير مع الوقت"], ["day", "صحراء نهار"], ["sunset", "صحراء غروب"], ["night", "صحراء ليل"], ["plain", "لون سادة"]]],
+      ["textColor", "لون الخط", TEXTC.map(function (c) { return [c[0], c[1]]; }), "", "text"],
+      ["fontWeight", "سماكة الخط", [["normal", "عادي"], ["bold", "عريض"]]],
+      ["textShadow", "ظل الخط", [["off", "بدون"], ["soft", "خفيف"], ["strong", "قوي (أوضح فوق الصور)"]]],
+      ["clockSize", "حجم الساعة", [[0.8, "صغير"], [1, "عادي"], [1.2, "كبير"]]]
+    ]],
+    ["colors", "الألوان", [
+      ["accent", "اللون المميز", ACCENTS.map(function (a) { return [a[0], a[1]]; }), "", "acc"],
+      ["cards", "شكل البطاقات", [["glass", "زجاجي ضبابي"], ["light", "فاتح"], ["clear", "شفاف"], ["normal", "عادي"], ["dark", "غامق"]]]
+    ]],
+    ["bg", "الخلفية", [
+      ["sky", "نوع الخلفية", [["photos", "صور طبيعة"], ["auto", "صحراء تتغير مع الوقت"], ["day", "صحراء نهار"], ["sunset", "صحراء غروب"], ["night", "صحراء ليل"], ["plain", "لون سادة"]]],
       ["bgPick", "الصورة", [["all", "كل الصور بالتناوب"]].concat((window.BG_LIST || []).map(function (b) { return [b.file, b.name]; }))],
-      ["bgEvery", "تبديل الصورة كل", [[10, "١٠ دقائق"], [30, "٣٠ دقيقة"], [60, "ساعة"], [1440, "يوم"]]],
-      ["accent", "اللون المميز", ACCENTS.map(function (a) { return [a[0], a[1]]; })],
-      ["cards", "شكل البطاقات", [["glass", "زجاجي ضبابي"], ["light", "فاتح"], ["clear", "شفاف"], ["normal", "عادي"], ["dark", "غامق"]]],
-      ["motion", "الحركة", [["calm", "حركة هادئة"], ["off", "بدون حركة"]]],
-      ["perf", "الأداء", [["auto", "تلقائي"], ["lite", "خفيف وسريع"], ["full", "كل التأثيرات (للأجهزة القوية)"]]],
+      ["bgEvery", "تبديل الصورة كل", [[10, "١٠ دقائق"], [30, "٣٠ دقيقة"], [60, "ساعة"], [1440, "يوم"]]]
+    ]],
+    ["sections", "الأقسام", [
+      ["showClock", "الساعة والتاريخ", ON], ["showDhikr", "الأذكار", ON], ["showPrayer", "مواقيت الصلاة", ON],
+      ["showMatch", "المباراة القادمة", ON], ["showLast", "آخر نتيجة", ON], ["showWeather", "الطقس", ON], ["showNews", "الأخبار", ON]
+    ]],
+    ["clock", "الساعة والأرقام", [
       ["clock24", "نظام الساعة", [[false, "١٢ ساعة"], [true, "٢٤ ساعة"]]],
       ["digits", "الأرقام", [["ar", "عربية ١٢٣"], ["en", "إنجليزية 123"]]]
     ]],
-    ["الصلاة والأذكار", [
+    ["prayer", "الصلاة والأذكار", [
       ["city", "المدينة", K.cities.map(function (c) { return [c[0], c[1]]; })],
       ["method", "طريقة الحساب", K.methods],
       ["dhikrMode", "الأذكار المعروضة", [["auto", "صباح ومساء حسب الوقت"], ["general", "أذكار عامة فقط"]]],
       ["dhikrEvery", "تبديل الذكر كل", [[10, "١٠ ثوانٍ"], [15, "١٥ ثانية"], [30, "٣٠ ثانية"], [60, "دقيقة"]]]
     ]],
-    ["المباريات", [["team", "فريقك", K.teams.map(function (t) { return [t[0], t[1]]; })]]],
-    ["الأخبار", [
+    ["match", "المباريات", [["team", "فريقك", K.teams.map(function (t) { return [t[0], t[1]]; })]]],
+    ["news", "الأخبار", [
       ["news", "المصدر", K.news.map(function (n) { return [n[0], n[1]]; })],
       ["newsCount", "عدد الأخبار", [[3, "٣"], [4, "٤"], [5, "٥"]]]
     ]],
-    ["الطقس", [["weatherDays", "أيام التوقعات", [[3, "٣ أيام"], [5, "٥ أيام"]]]]],
-    ["_", [["showSystemApps", "تطبيقات النظام", [[false, "مخفية"], [true, "ظاهرة"]]]]]
+    ["weather", "الطقس", [["weatherDays", "أيام التوقعات", [[3, "٣ أيام"], [5, "٥ أيام"]]]]],
+    ["apps", "التطبيقات", [
+      ["showApps", "صف التطبيقات", ON],
+      ["showSystemApps", "تطبيقات النظام", [[false, "مخفية"], [true, "ظاهرة"]]]
+    ], [["pickFav", "اختيار التطبيقات المفضلة"], ["pickHide", "إخفاء تطبيقات من القائمة"]]],
+    ["perf", "الحركة والأداء", [
+      ["motion", "الحركة", [["calm", "حركة هادئة"], ["off", "بدون حركة"]]],
+      ["perf", "الأداء", [["auto", "تلقائي"], ["lite", "خفيف وسريع"], ["full", "كل التأثيرات (للأجهزة القوية)"]]]
+    ]]
   ];
   var H = window.TVHOST, hasApps = !!H;
-  var changed = false;
+  var changed = false, page = null; // page = null يعني قائمة الأقسام
+  var LOOK = { fontScale: 1, accent: 1, cards: 1, textColor: 1, fontWeight: 1, textShadow: 1, clockSize: 1, motion: 1 };
 
   function valLabel(row) {
     var v = S[row[0]], o = row[2].filter(function (x) { return x[0] === v; })[0];
     return o ? o[1] : String(v);
   }
-  function buildPanel() {
-    var h = '<div class="panel-head"><h2>الإعدادات <small class="muted">Itv ' + (window.TV_VERSION || "") + '</small></h2><span class="muted">الأسهم للتنقل، يمين ويسار للتغيير، رجوع للحفظ</span></div><div class="panel-body">';
-    SCHEMA.forEach(function (g) {
-      if (g[0] === "_") return;
-      h += "<h3>" + g[0] + "</h3>";
-      g[1].forEach(function (r) {
-        if (r[3] === "apps" && !hasApps) return;
-        h += '<div class="row focusable" tabindex="-1" data-k="' + r[0] + '"><span>' + r[1] + '</span><span class="val">‹ <b>' + esc(valLabel(r)) + "</b> ›</span></div>";
-      });
-    });
-    if (hasApps) h += '<h3>التطبيقات</h3><div class="row focusable" tabindex="-1" data-act="pickFav"><span>اختيار التطبيقات المفضلة</span><span class="val">OK</span></div>' +
-      '<div class="row focusable" tabindex="-1" data-act="pickHide"><span>إخفاء تطبيقات من القائمة</span><span class="val">OK</span></div>' +
-      '<div class="row focusable" tabindex="-1" data-k="showSystemApps"><span>تطبيقات النظام</span><span class="val">‹ <b>' + (S.showSystemApps ? "ظاهرة" : "مخفية") + '</b> ›</span></div>';
-    h += '<h3>عام</h3><div class="row focusable" tabindex="-1" data-act="reset"><span>إرجاع كل الإعدادات للأصل</span><span class="val">OK</span></div>';
-    h += '<div class="row focusable" tabindex="-1" data-act="close"><span>حفظ وإغلاق</span><span class="val">OK</span></div></div>';
-    $("settings").innerHTML = h;
+  function swatch(row) {
+    var c = "";
+    if (row[4] === "acc") c = (ACCENTS.filter(function (a) { return a[0] === S.accent; })[0] || ACCENTS[0])[2];
+    if (row[4] === "text") { var t = TEXTC.filter(function (x) { return x[0] === S.textColor; })[0] || TEXTC[0]; c = t[2] === "acc" ? "var(--gold)" : (t[2] || "var(--ink)"); }
+    return c ? '<i class="sw" style="background:' + c + '"></i>' : "";
   }
-  function rowOf(k) { for (var i = 0; i < SCHEMA.length; i++) for (var j = 0; j < SCHEMA[i][1].length; j++) if (SCHEMA[i][1][j][0] === k) return SCHEMA[i][1][j]; }
+  function rowHtml(r) {
+    return '<div class="row focusable" tabindex="-1" data-k="' + r[0] + '"><span>' + r[1] + '</span><span class="val">' + swatch(r) + '‹ <b>' + esc(valLabel(r)) + "</b> ›</span></div>";
+  }
+  function btn(act, label, extra) { return '<div class="row focusable" tabindex="-1" data-act="' + act + '"' + (extra || "") + '><span>' + label + '</span><span class="val">' + (act.indexOf("cat:") === 0 ? "‹" : "OK") + "</span></div>"; }
+  function cats() { return SCHEMA.filter(function (g) { return g[0] !== "apps" || hasApps; }); }
+  function summary(g) { return g[2].slice(0, 2).map(valLabel).join(" · "); }
+  function buildPanel(focusCat) {
+    var g = page && SCHEMA.filter(function (x) { return x[0] === page; })[0];
+    var h = '<div class="panel-head"><h2>' + (g ? '<span class="muted crumb">الإعدادات ›</span> ' + g[1] : "الإعدادات") +
+      ' <small class="muted">Itv ' + (window.TV_VERSION || "") + '</small></h2><span class="muted">' +
+      (g ? "يمين ويسار للتغيير، رجوع للأقسام" : "اختر القسم واضغط OK") + '</span></div><div class="panel-body">';
+    if (g) {
+      if (page === "font") h += '<div class="preview" id="fontPreview"><span class="pt">١٠:٣٠</span><span>هذا شكل الخط على الشاشة</span></div>';
+      h += g[2].map(rowHtml).join("");
+      (g[3] || []).forEach(function (a) { h += btn(a[0], a[1]); });
+      h += '<h3></h3>' + btn("back", "رجوع للأقسام");
+    } else {
+      h += cats().map(function (c) {
+        return '<div class="row cat focusable" tabindex="-1" data-act="cat:' + c[0] + '"><span>' + c[1] + '</span><span class="val"><em>' + esc(summary(c)) + '</em> ›</span></div>';
+      }).join("");
+      h += '<h3></h3>' + btn("reset", "إرجاع كل الإعدادات للأصل") + btn("close", "حفظ وإغلاق");
+    }
+    $("settings").innerHTML = h + "</div>";
+    if (focusCat) focusEl($("settings").querySelector('[data-act="cat:' + focusCat + '"]'));
+    else focusFirst();
+  }
+  function rowOf(k) { for (var i = 0; i < SCHEMA.length; i++) for (var j = 0; j < SCHEMA[i][2].length; j++) if (SCHEMA[i][2][j][0] === k) return SCHEMA[i][2][j]; }
   function cycle(el, dir) {
     var k = el.getAttribute("data-k"); if (!k) return;
     var r = rowOf(k), opts = r[2], i = 0;
     for (var j = 0; j < opts.length; j++) if (opts[j][0] === S[k]) i = j;
     S[k] = opts[(i + dir + opts.length) % opts.length][0];
-    el.querySelector("b").textContent = valLabel(r);
     persist(); changed = true;
-    if (k === "fontScale" || k === "accent" || k === "cards") applyLook();
+    if (LOOK[k]) applyLook();
+    el.querySelector(".val").innerHTML = swatch(r) + "‹ <b>" + esc(valLabel(r)) + "</b> ›";
+    if (k === "accent" || k === "textColor") Array.prototype.forEach.call($("settings").querySelectorAll("[data-k]"), function (e) {
+      var rr = rowOf(e.getAttribute("data-k")); if (rr[4]) e.querySelector(".val").innerHTML = swatch(rr) + "‹ <b>" + esc(valLabel(rr)) + "</b> ›";
+    });
   }
   function act(el) {
     var a = el.getAttribute("data-act");
+    if (!a) return cycle(el, 1);
+    if (a.indexOf("cat:") === 0) { page = a.slice(4); return buildPanel(); }
+    if (a === "back") return subBack();
     if (a === "close") return closeLayer();
     if (a === "reset") { localStorage.removeItem("tv.settings"); location.reload(); return; }
     if (a === "pickFav") return openApps("fav");
     if (a === "pickHide") return openApps("hide");
-    cycle(el, 1);
   }
+  function subBack() { var c = page; page = null; buildPanel(c); }
 
   // ---------- طبقات العرض ----------
   var layer = "main";
-  function openSettings() { buildPanel(); $("settings").hidden = false; layer = "settings"; focusFirst(); }
+  function openSettings(cat) { page = cat || null; $("settings").hidden = false; layer = "settings"; buildPanel(); }
   function closeLayer() {
+    if (layer === "settings" && page) return subBack();
     if (layer === "settings") { $("settings").hidden = true; layer = "main"; if (changed) location.reload(); else focusFirst(); }
+    else if (layer === "apps" && picking) { $("allApps").hidden = true; picking = false; openSettings("apps"); }
     else if (layer === "apps") { $("allApps").hidden = true; layer = "main"; if (changed) location.reload(); else focusFirst(); }
   }
   window.tvBack = function () { if (layer !== "main") { closeLayer(); return true; } return false; };
@@ -234,6 +275,15 @@
     if (lite && S.cards === "light") r.setProperty("--panel", "rgba(250,251,253,.9)");
     b.classList.toggle("glass", !lite && (S.cards === "glass" || S.cards === "light"));
     b.classList.toggle("theme-light", S.cards === "light");
+    // الخط: اللون والسماكة والظل وحجم الساعة
+    var tc = TEXTC.filter(function (x) { return x[0] === S.textColor; })[0] || TEXTC[0];
+    var ink = tc[2] === "acc" ? ac[2] : tc[2];
+    if (ink) { b.style.setProperty("--ink", ink); b.style.setProperty("--mute", rgba(ink, .66)); }
+    else { b.style.removeProperty("--ink"); b.style.removeProperty("--mute"); }
+    r.setProperty("--cs", S.clockSize);
+    b.classList.toggle("bold", S.fontWeight === "bold");
+    b.classList.toggle("shadow-soft", S.textShadow === "soft");
+    b.classList.toggle("shadow-strong", S.textShadow === "strong");
     [["showClock", "no-clock"], ["showDhikr", "no-dhikr"], ["showPrayer", "no-prayer"], ["showMatch", "no-match"], ["showLast", "no-last"],
       ["showWeather", "no-weather"], ["showNews", "no-news"]].forEach(function (p) { b.classList.toggle(p[1], !S[p[0]]); });
     b.classList.toggle("no-left", !S.showDhikr && !S.showPrayer);

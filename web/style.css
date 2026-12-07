@@ -51,7 +51,7 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 
 /* الساعة */
 .clock{text-align:center;padding:8px 0 4px;text-shadow:0 4px 30px rgba(0,0,0,.35)}
-.time{font-size:calc(168px*var(--f,1));font-weight:300;line-height:1.05;letter-spacing:-2px}
+.time{font-size:calc(168px*var(--f,1)*var(--cs,1));font-weight:300;line-height:1.05;letter-spacing:-2px}
 .time small{font-size:calc(48px*var(--f,1));margin-inline-start:12px;color:var(--mute)}
 .dates{font-size:calc(30px*var(--f,1));color:var(--ink);opacity:.9;display:flex;justify-content:center;gap:22px;align-items:center}
 .sep{width:8px;height:8px;border-radius:50%;background:var(--gold)}
@@ -99,7 +99,7 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 
 /* صف التطبيقات (أندرويد) */
 .has-apps #stage{padding-bottom:230px}
-.has-apps .time{font-size:calc(120px*var(--f,1))}
+.has-apps .time{font-size:calc(120px*var(--f,1)*var(--cs,1))}
 .apps-row{position:absolute;left:64px;right:64px;bottom:40px;height:160px;display:flex;gap:22px;direction:rtl;overflow:hidden;padding:8px}
 .app{flex:0 0 200px;height:140px;border-radius:24px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative;cursor:pointer}
 .app img{max-width:120px;max-height:64px;object-fit:contain}
@@ -215,3 +215,19 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .motion .w-temp,.motion .countdown{animation:pop .8s ease-out}
 .motion .dots i.on{transition:transform .4s;transform:scale(1.4)}
 @media (prefers-reduced-motion:reduce){.motion *{animation:none!important;transition:none!important}}
+
+/* صفحات الإعدادات */
+.row.cat .val em{font-style:normal;color:var(--mute);font-size:calc(21px*var(--f,1));margin-inline-end:14px;display:inline-block;max-width:360px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.row.cat:focus .val em{color:var(--on-acc);opacity:.75}
+.crumb{font-size:calc(26px*var(--f,1));font-weight:400}
+.sw{display:inline-block;width:22px;height:22px;border-radius:50%;margin-inline-end:12px;vertical-align:middle;border:2px solid rgba(255,255,255,.5)}
+.preview{display:flex;align-items:baseline;gap:24px;padding:18px 22px;margin-bottom:12px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink)}
+.preview .pt{font-size:calc(64px*var(--f,1)*var(--cs,1));font-weight:300;line-height:1}
+/* سماكة الخط وظله */
+.bold{font-weight:600}
+.bold .time,.bold .w-temp,.bold .preview .pt{font-weight:500}
+.shadow-soft #stage{text-shadow:0 2px 6px rgba(0,0,0,.45)}
+.shadow-strong #stage{text-shadow:0 2px 4px rgba(0,0,0,.8),0 0 14px rgba(0,0,0,.5)}
+.shadow-soft .overlay,.shadow-strong .overlay{text-shadow:none}
+.shadow-soft .preview{text-shadow:0 2px 6px rgba(0,0,0,.45)}
+.shadow-strong .preview{text-shadow:0 2px 4px rgba(0,0,0,.8),0 0 14px rgba(0,0,0,.5)}
