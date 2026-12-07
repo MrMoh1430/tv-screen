@@ -35,14 +35,16 @@ def strip(html): return re.sub(r"<[^>]+>", "", html or "").strip()
 credits, n = [], 0
 for q in QUERIES:
     for cat in ("Featured_pictures_on_Wikimedia_Commons", "Quality_images"):
-        j = api({"action": "query", "format": "json", "generator": "search", "gsrnamespace": 6, "gsrlimit": 12,
-                 "gsrsearch": f'{q} (view OR panorama OR landscape OR beach OR lake OR mountains OR sunset OR aerial) incategory:{cat} filetype:bitmap', "prop": "imageinfo",
+        j = api({"action": "query", "format": "json", "generator": "search", "gsrnamespace": 6, "gsrlimit": 30,
+                 "gsrsearch": f'{q} incategory:{cat} filetype:bitmap', "prop": "imageinfo",
                  "iiprop": "url|size|extmetadata", "iiurlwidth": 1920})
         pages = sorted((j.get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
         pick = None
         for p in pages:
             ii = p["imageinfo"][0]; w, h = ii["width"], ii["height"]
             lic = ii["extmetadata"].get("LicenseShortName", {}).get("value", "")
+            key = [w for w in re.split(r"\W+", q.lower()) if len(w) > 3]
+            if not any(w in p["title"].lower() for w in key): continue
             if re.search(r"squirrel|manta|bird|fish|portrait|flower|insect|church interior|\bman\b|woman", p["title"], re.I): continue
             if w >= 2400 and 1.45 <= w / h <= 2.1 and OK_LIC.match(lic):
                 pick = (p, ii, lic); break
