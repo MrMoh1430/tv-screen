@@ -1,6 +1,6 @@
 # يجمع خلفيات طبيعة عالية الجودة ومرخّصة للاستخدام الحر من Wikimedia Commons
 # يُشغَّل من GitHub Actions (ملف backgrounds.yml) ويحفظ الصور في web/bg مع ملف الحقوق
-import io, json, os, re, sys, urllib.parse, urllib.request
+import io, json, os, re, sys, time, urllib.parse, urllib.request
 from PIL import Image
 
 OUT = sys.argv[1]
@@ -16,10 +16,19 @@ QUERIES = ["Padar Island", "Raja Ampat", "Maldives", "AlUla", "Lofoten", "Morain
            "Matterhorn", "Dolomites Seceda", "Komodo National Park", "Zhangjiajie"]
 OK_LIC = re.compile(r"^(CC0|Public domain|CC BY(-SA)? [0-9.]+)", re.I)
 
+def get(url):
+    for wait in (2, 5, 15, 30, 60):
+        try:
+            time.sleep(1.5)
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code != 429: raise
+            time.sleep(wait)
+    raise RuntimeError("rate limited")
+
 def api(params):
-    url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params)
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
-        return json.load(r)
+    return json.loads(get("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params)))
 
 def strip(html): return re.sub(r"<[^>]+>", "", html or "").strip()
 
@@ -27,21 +36,21 @@ credits, n = [], 0
 for q in QUERIES:
     for cat in ("Featured_pictures_on_Wikimedia_Commons", "Quality_images"):
         j = api({"action": "query", "format": "json", "generator": "search", "gsrnamespace": 6, "gsrlimit": 12,
-                 "gsrsearch": f'{q} incategory:{cat} filetype:bitmap', "prop": "imageinfo",
+                 "gsrsearch": f'{q} (view OR panorama OR landscape OR beach OR lake OR mountains OR sunset OR aerial) incategory:{cat} filetype:bitmap', "prop": "imageinfo",
                  "iiprop": "url|size|extmetadata", "iiurlwidth": 1920})
         pages = sorted((j.get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
         pick = None
         for p in pages:
             ii = p["imageinfo"][0]; w, h = ii["width"], ii["height"]
             lic = ii["extmetadata"].get("LicenseShortName", {}).get("value", "")
+            if re.search(r"squirrel|manta|bird|fish|portrait|flower|insect|church interior|\bman\b|woman", p["title"], re.I): continue
             if w >= 2400 and 1.45 <= w / h <= 2.1 and OK_LIC.match(lic):
                 pick = (p, ii, lic); break
         if pick: break
     if not pick:
         print("skip", q); continue
     p, ii, lic = pick
-    with urllib.request.urlopen(urllib.request.Request(ii["thumburl"], headers=UA), timeout=60) as r:
-        im = Image.open(io.BytesIO(r.read())).convert("RGB")
+    im = Image.open(io.BytesIO(get(ii["thumburl"]))).convert("RGB")
     im = im.resize((1920, round(1920 * im.height / im.width)), Image.LANCZOS)
     n += 1; name = f"bg{n:02d}.jpg"
     im.save(f"{OUT}/{name}", quality=80, optimize=True, progressive=True)
