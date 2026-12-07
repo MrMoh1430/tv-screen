@@ -31,6 +31,7 @@
 </svg>
 
 <main id="stage">
+  <nav id="topbar" class="topbar"></nav>
   <!-- يسار: الأذكار والصلاة -->
   <section class="col left">
     <article class="card dhikr">
@@ -52,7 +53,7 @@
       <div class="dates"><span id="hijri"></span><span class="sep"></span><span id="greg"></span></div>
     </div>
     <article class="card match">
-      <header><h2>المباراة القادمة</h2><span id="league" class="pill blue"></span></header>
+      <header><h2 id="matchTitle">المباراة القادمة</h2><span id="league" class="pill blue"></span></header>
       <div class="teams">
         <div class="team" id="home"></div>
         <div class="vs"><div id="kickoff" class="kickoff"></div><div id="countdown" class="countdown"></div></div>
@@ -79,12 +80,16 @@
     </article>
   </section>
 
+  <div id="appsRow" class="apps-row" hidden></div>
+  <section id="settings" class="overlay" hidden></section>
+  <section id="allApps" class="overlay wide" hidden></section>
   <div id="sampleNote" class="sample" hidden>بعض البيانات تجريبية لأن الاتصال غير متاح</div>
 </main>
 
 <script src="config.js"></script>
 <script src="adhkar.js"></script>
 <script src="sample.js"></script>
+<script src="settings.js"></script>
 <script src="app.js"></script>
 <script src="platform.js"></script>
 </body>

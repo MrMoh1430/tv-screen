@@ -1,14 +1,47 @@
-// إعدادات الشاشة: عدّل هنا فقط
-window.TV_CONFIG = {
-  city: "Riyadh",
-  cityAr: "الرياض",
-  country: "SA",
-  lat: 24.7136,
-  lon: 46.6753,
-  prayerMethod: 4,            // أم القرى
-  teamId: "136013",           // الهلال في TheSportsDB
-  teamName: "Al-Hilal",
-  sportsKey: "123",           // مفتاح TheSportsDB المجاني
-  newsRss: "https://news.google.com/rss?hl=ar&gl=SA&ceid=SA:ar",
-  refreshMinutes: { prayer: 360, weather: 30, matches: 15, news: 20 }
-};
+// الإعدادات الافتراضية والقوائم. كل شي هنا يتغيّر من شاشة الإعدادات في التلفزيون.
+(function () {
+  var GN = "https://news.google.com/rss";
+  var TAIL = "hl=ar&gl=SA&ceid=SA:ar";
+  window.TV_CATALOG = {
+    cities: [
+      ["riyadh", "الرياض", 24.7136, 46.6753], ["jeddah", "جدة", 21.4858, 39.1925], ["makkah", "مكة المكرمة", 21.3891, 39.8579],
+      ["madinah", "المدينة المنورة", 24.5247, 39.5692], ["dammam", "الدمام", 26.4207, 50.0888], ["khobar", "الخبر", 26.2172, 50.1971],
+      ["ahsa", "الأحساء", 25.3833, 49.5833], ["qassim", "بريدة", 26.326, 43.975], ["hail", "حائل", 27.5114, 41.7208],
+      ["tabuk", "تبوك", 28.3835, 36.5662], ["abha", "أبها", 18.2164, 42.5053], ["taif", "الطائف", 21.2703, 40.4158],
+      ["jazan", "جازان", 16.8892, 42.5511], ["najran", "نجران", 17.5656, 44.2289], ["kuwait", "الكويت", 29.3759, 47.9774],
+      ["dubai", "دبي", 25.2048, 55.2708], ["doha", "الدوحة", 25.2854, 51.531], ["manama", "المنامة", 26.2285, 50.586], ["muscat", "مسقط", 23.588, 58.3829]
+    ],
+    // اسم الفريق كما في TheSportsDB، والاسم العربي، والرقم إذا معروف
+    teams: [
+      ["Al-Hilal", "الهلال", "136013"], ["Al-Nassr", "النصر"], ["Al-Ittihad", "الاتحاد"], ["Al-Ahli", "الأهلي"],
+      ["Al-Shabab", "الشباب"], ["Al-Qadsiah", "القادسية"], ["Al-Ettifaq", "الاتفاق"], ["Al-Taawoun", "التعاون"],
+      ["Al-Fateh", "الفتح"], ["Al-Khaleej", "الخليج"], ["Al-Fayha", "الفيحاء"], ["Al-Riyadh", "الرياض"], ["Damac", "ضمك"]
+    ],
+    news: [
+      ["sa", "أهم الأخبار", GN + "?" + TAIL],
+      ["sports", "رياضة", GN + "/headlines/section/topic/SPORTS?" + TAIL],
+      ["team", "أخبار فريقك", GN + "/search?q={team}&" + TAIL],
+      ["business", "اقتصاد", GN + "/headlines/section/topic/BUSINESS?" + TAIL],
+      ["tech", "تقنية", GN + "/headlines/section/topic/TECHNOLOGY?" + TAIL],
+      ["world", "العالم", GN + "/headlines/section/topic/WORLD?" + TAIL]
+    ],
+    methods: [[4, "أم القرى"], [3, "رابطة العالم الإسلامي"], [8, "منطقة الخليج"], [9, "الكويت"], [10, "قطر"], [16, "دبي"], [5, "الهيئة المصرية"]]
+  };
+  window.TV_DEFAULTS = {
+    // الأقسام
+    showClock: true, showDhikr: true, showPrayer: true, showMatch: true, showLast: true, showWeather: true, showNews: true, showApps: true,
+    // المظهر
+    fontScale: 1, sky: "auto", panel: "normal", clock24: false, digits: "ar",
+    // الصلاة والأذكار
+    city: "riyadh", method: 4, dhikrEvery: 15, dhikrMode: "auto",
+    // المباريات
+    team: "Al-Hilal",
+    // الأخبار
+    news: "sa", newsCount: 4,
+    // الطقس
+    weatherDays: 5,
+    // التطبيقات المفضلة (أندرويد)
+    favApps: []
+  };
+  window.TV_CONFIG = { sportsKey: "123", refreshMinutes: { prayer: 360, weather: 30, matches: 15, news: 20 } };
+})();

@@ -1,0 +1,201 @@
+// الإعدادات: حفظها، وشاشة تعديلها بالريموت، والشريط العلوي، وصف التطبيقات، والتنقل بالأسهم
+(function () {
+  "use strict";
+  var D = window.TV_DEFAULTS, K = window.TV_CATALOG;
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+
+  // ---------- تحميل وحفظ ----------
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem("tv.settings")) || {}; } catch (e) {}
+  var S = {}; Object.keys(D).forEach(function (k) { S[k] = saved.hasOwnProperty(k) ? saved[k] : D[k]; });
+  window.SET = S;
+  function persist() { try { localStorage.setItem("tv.settings", JSON.stringify(S)); } catch (e) {} }
+  window.TVSET = {
+    city: function () { var c = K.cities.filter(function (x) { return x[0] === S.city; })[0] || K.cities[0]; return { id: c[0], ar: c[1], lat: c[2], lon: c[3] }; },
+    team: function () { var t = K.teams.filter(function (x) { return x[0] === S.team; })[0] || K.teams[0]; return { name: t[0], ar: t[1], id: t[2] || "" }; },
+    newsUrl: function () { var n = K.news.filter(function (x) { return x[0] === S.news; })[0] || K.news[0]; return n[2].replace("{team}", encodeURIComponent(TVSET.team().ar)); },
+    newsName: function () { var n = K.news.filter(function (x) { return x[0] === S.news; })[0] || K.news[0]; return n[1]; }
+  };
+
+  // ---------- قائمة الإعدادات ----------
+  var ON = [[true, "ظاهر"], [false, "مخفي"]];
+  var SCHEMA = [
+    ["الأقسام", [
+      ["showClock", "الساعة والتاريخ", ON], ["showDhikr", "الأذكار", ON], ["showPrayer", "مواقيت الصلاة", ON],
+      ["showMatch", "المباراة القادمة", ON], ["showLast", "آخر نتيجة", ON], ["showWeather", "الطقس", ON], ["showNews", "الأخبار", ON],
+      ["showApps", "صف التطبيقات", ON, "android"]
+    ]],
+    ["المظهر", [
+      ["fontScale", "حجم الخط", [[0.85, "صغير"], [1, "عادي"], [1.15, "كبير"], [1.3, "كبير جدًا"]]],
+      ["sky", "الخلفية", [["auto", "تتغير مع الوقت"], ["day", "نهار دائم"], ["sunset", "غروب دائم"], ["night", "ليل دائم"], ["plain", "لون سادة"]]],
+      ["panel", "البطاقات", [["light", "شفافة"], ["normal", "عادية"], ["dark", "غامقة"]]],
+      ["clock24", "نظام الساعة", [[false, "١٢ ساعة"], [true, "٢٤ ساعة"]]],
+      ["digits", "الأرقام", [["ar", "عربية ١٢٣"], ["en", "إنجليزية 123"]]]
+    ]],
+    ["الصلاة والأذكار", [
+      ["city", "المدينة", K.cities.map(function (c) { return [c[0], c[1]]; })],
+      ["method", "طريقة الحساب", K.methods],
+      ["dhikrMode", "الأذكار المعروضة", [["auto", "صباح ومساء حسب الوقت"], ["general", "أذكار عامة فقط"]]],
+      ["dhikrEvery", "تبديل الذكر كل", [[10, "١٠ ثوانٍ"], [15, "١٥ ثانية"], [30, "٣٠ ثانية"], [60, "دقيقة"]]]
+    ]],
+    ["المباريات", [["team", "فريقك", K.teams.map(function (t) { return [t[0], t[1]]; })]]],
+    ["الأخبار", [
+      ["news", "المصدر", K.news.map(function (n) { return [n[0], n[1]]; })],
+      ["newsCount", "عدد الأخبار", [[3, "٣"], [4, "٤"], [5, "٥"]]]
+    ]],
+    ["الطقس", [["weatherDays", "أيام التوقعات", [[3, "٣ أيام"], [5, "٥ أيام"]]]]]
+  ];
+  var isAndroid = !!window.AndroidTV;
+  var changed = false;
+
+  function valLabel(row) {
+    var v = S[row[0]], o = row[2].filter(function (x) { return x[0] === v; })[0];
+    return o ? o[1] : String(v);
+  }
+  function buildPanel() {
+    var h = '<div class="panel-head"><h2>الإعدادات</h2><span class="muted">الأسهم للتنقل، يمين ويسار للتغيير، رجوع للحفظ</span></div><div class="panel-body">';
+    SCHEMA.forEach(function (g) {
+      h += "<h3>" + g[0] + "</h3>";
+      g[1].forEach(function (r) {
+        if (r[3] === "android" && !isAndroid) return;
+        h += '<div class="row focusable" tabindex="-1" data-k="' + r[0] + '"><span>' + r[1] + '</span><span class="val">‹ <b>' + esc(valLabel(r)) + "</b> ›</span></div>";
+      });
+    });
+    if (isAndroid) h += '<h3>التطبيقات</h3><div class="row focusable" tabindex="-1" data-act="pickFav"><span>اختيار التطبيقات المفضلة</span><span class="val">OK</span></div>';
+    h += '<h3>عام</h3><div class="row focusable" tabindex="-1" data-act="reset"><span>إرجاع كل الإعدادات للأصل</span><span class="val">OK</span></div>';
+    h += '<div class="row focusable" tabindex="-1" data-act="close"><span>حفظ وإغلاق</span><span class="val">OK</span></div></div>';
+    $("settings").innerHTML = h;
+  }
+  function rowOf(k) { for (var i = 0; i < SCHEMA.length; i++) for (var j = 0; j < SCHEMA[i][1].length; j++) if (SCHEMA[i][1][j][0] === k) return SCHEMA[i][1][j]; }
+  function cycle(el, dir) {
+    var k = el.getAttribute("data-k"); if (!k) return;
+    var r = rowOf(k), opts = r[2], i = 0;
+    for (var j = 0; j < opts.length; j++) if (opts[j][0] === S[k]) i = j;
+    S[k] = opts[(i + dir + opts.length) % opts.length][0];
+    el.querySelector("b").textContent = valLabel(r);
+    persist(); changed = true;
+    if (k === "fontScale") applyLook();
+  }
+  function act(el) {
+    var a = el.getAttribute("data-act");
+    if (a === "close") return closeLayer();
+    if (a === "reset") { localStorage.removeItem("tv.settings"); location.reload(); return; }
+    if (a === "pickFav") return openApps(true);
+    cycle(el, 1);
+  }
+
+  // ---------- طبقات العرض ----------
+  var layer = "main";
+  function openSettings() { buildPanel(); $("settings").hidden = false; layer = "settings"; focusFirst(); }
+  function closeLayer() {
+    if (layer === "settings") { $("settings").hidden = true; layer = "main"; if (changed) location.reload(); else focusFirst(); }
+    else if (layer === "apps") { $("allApps").hidden = true; layer = "main"; if (changed) location.reload(); else focusFirst(); }
+  }
+  window.tvBack = function () { if (layer !== "main") { closeLayer(); return true; } return false; };
+
+  // ---------- التطبيقات (أندرويد) ----------
+  var APPS = [];
+  function loadApps() { try { APPS = JSON.parse(window.AndroidTV.apps()); } catch (e) { APPS = []; } }
+  function tile(a, fav) {
+    return '<div class="app focusable" tabindex="-1" data-pkg="' + esc(a.pkg) + '">' + (a.icon ? '<img src="' + esc(a.icon) + '" alt="">' : "") +
+      "<span>" + esc(a.label) + "</span>" + (fav ? '<i class="star">★</i>' : "") + "</div>";
+  }
+  var picking = false;
+  function openApps(pick) {
+    picking = !!pick; loadApps();
+    $("allApps").innerHTML = '<div class="panel-head"><h2>' + (picking ? "اختر المفضلة (OK للتثبيت)" : "كل التطبيقات") + '</h2><span class="muted">رجوع للإغلاق</span></div><div class="grid">' +
+      APPS.map(function (a) { return tile(a, picking && S.favApps.indexOf(a.pkg) >= 0); }).join("") + "</div>";
+    $("settings").hidden = true; $("allApps").hidden = false; layer = "apps"; focusFirst();
+  }
+  function appPress(el) {
+    var pkg = el.getAttribute("data-pkg");
+    if (pkg === "__all") return openApps(false);
+    if (pkg === "__settings") return window.AndroidTV.systemSettings();
+    if (layer === "apps" && picking) {
+      var i = S.favApps.indexOf(pkg);
+      if (i >= 0) S.favApps.splice(i, 1); else S.favApps.push(pkg);
+      persist(); changed = true;
+      var st = el.querySelector(".star");
+      if (st) st.remove(); else el.insertAdjacentHTML("beforeend", '<i class="star">★</i>');
+      return;
+    }
+    window.AndroidTV.launch(pkg);
+  }
+  function buildAppsRow() {
+    if (!isAndroid || !S.showApps) return;
+    loadApps();
+    var fav = S.favApps.length ? S.favApps : APPS.slice(0, 7).map(function (a) { return a.pkg; });
+    var list = fav.map(function (p) { return APPS.filter(function (a) { return a.pkg === p; })[0]; }).filter(Boolean);
+    $("appsRow").innerHTML = list.map(function (a) { return tile(a); }).join("") + tile({ pkg: "__all", label: "كل التطبيقات" });
+    $("appsRow").hidden = false; document.body.classList.add("has-apps");
+  }
+
+  // ---------- الشريط العلوي ----------
+  function buildTopbar() {
+    var h = '<button class="tb focusable" tabindex="-1" id="btnSettings">⚙ الإعدادات</button>';
+    if (isAndroid) h += '<button class="tb focusable" tabindex="-1" id="btnApps">▦ كل التطبيقات</button><button class="tb focusable" tabindex="-1" id="btnSys">إعدادات التلفزيون</button>';
+    $("topbar").innerHTML = h;
+  }
+
+  // ---------- التنقل بالأسهم ----------
+  function scope() { return layer === "settings" ? $("settings") : layer === "apps" ? $("allApps") : document.getElementById("stage"); }
+  function items() {
+    return Array.prototype.filter.call(scope().querySelectorAll(".focusable"), function (e) { return e.offsetParent !== null && !e.closest("[hidden]"); });
+  }
+  function focusEl(e) { if (!e) return; e.focus(); if (e.scrollIntoView) e.scrollIntoView({ block: "nearest" }); }
+  function focusFirst() { focusEl(items()[0]); }
+  function move(dir) {
+    var list = items(), cur = document.activeElement;
+    if (list.indexOf(cur) < 0) return focusEl(list[0]);
+    var a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2, best = null, bd = 1e9;
+    list.forEach(function (e) {
+      if (e === cur) return;
+      var b = e.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2, dx = bx - ax, dy = by - ay;
+      var ok = dir === "up" ? dy < -4 : dir === "down" ? dy > 4 : dir === "left" ? dx < -4 : dx > 4;
+      if (!ok) return;
+      var d = (dir === "up" || dir === "down") ? Math.abs(dy) + Math.abs(dx) * 3 : Math.abs(dx) + Math.abs(dy) * 3;
+      if (d < bd) { bd = d; best = e; }
+    });
+    focusEl(best);
+  }
+  var KEYS = { 37: "left", 38: "up", 39: "right", 40: "down", 13: "ok", 27: "back", 8: "back", 461: "back", 10009: "back" };
+  document.addEventListener("keydown", function (e) {
+    var k = KEYS[e.keyCode]; if (!k) return;
+    var cur = document.activeElement, isRow = cur && cur.classList && cur.classList.contains("row");
+    if (k === "back") { if (window.tvBack()) e.preventDefault(); return; }
+    e.preventDefault();
+    if (k === "ok") return press(cur);
+    if (isRow && (k === "left" || k === "right")) return cycle(cur, k === "left" ? 1 : -1);
+    move(k);
+  });
+  function press(cur) {
+    if (!cur || items().indexOf(cur) < 0) return focusFirst();
+    if (cur.classList.contains("row")) return act(cur);
+    if (cur.id === "btnSettings") return openSettings();
+    if (cur.id === "btnApps") return openApps(false);
+    if (cur.id === "btnSys") return window.AndroidTV.systemSettings();
+    if (cur.getAttribute("data-pkg")) return appPress(cur);
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target.closest(".focusable") : null; if (!t) return;
+    t.focus(); press(t);
+  });
+
+  // ---------- تطبيق المظهر ----------
+  function applyLook() {
+    var b = document.body, r = document.documentElement.style;
+    r.setProperty("--f", S.fontScale);
+    r.setProperty("--panel", S.panel === "light" ? "rgba(10,12,22,.32)" : S.panel === "dark" ? "rgba(6,8,14,.78)" : "rgba(10,12,22,.52)");
+    [["showClock", "no-clock"], ["showDhikr", "no-dhikr"], ["showPrayer", "no-prayer"], ["showMatch", "no-match"], ["showLast", "no-last"],
+      ["showWeather", "no-weather"], ["showNews", "no-news"]].forEach(function (p) { b.classList.toggle(p[1], !S[p[0]]); });
+    b.classList.toggle("no-left", !S.showDhikr && !S.showPrayer);
+    b.classList.toggle("no-right", !S.showWeather && !S.showNews);
+    b.classList.toggle("sky-plain", S.sky === "plain");
+  }
+
+  window.TVUI = { init: function () {
+    applyLook(); buildTopbar(); buildAppsRow();
+    if (location.hash === "#settings") setTimeout(function () { openSettings(); }, 50);
+  } };
+})();

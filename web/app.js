@@ -1,13 +1,15 @@
 // شاشة البيت: منطق العرض. بدون مكتبات، ويعمل على متصفحات التلفزيونات القديمة (بدون ?. و ??)
 (function () {
   "use strict";
-  var C = window.TV_CONFIG, S = window.SAMPLE, A = window.ADHKAR;
+  var C = window.TV_CONFIG, S = window.SAMPLE, A = window.ADHKAR, SET = window.SET;
+  var CITY = TVSET.city(), TEAM = TVSET.team();
+  TVUI.init();
   var $ = function (id) { return document.getElementById(id); };
   var state = { prayer: null, weather: null, next: null, last: null, news: null, sample: {} };
 
   // ---------- أدوات ----------
   var DIG = "٠١٢٣٤٥٦٧٨٩";
-  function ar(s) { return String(s).replace(/[0-9]/g, function (d) { return DIG[d]; }); }
+  function ar(s) { return SET.digits === "en" ? String(s) : String(s).replace(/[0-9]/g, function (d) { return DIG[d]; }); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function todayKey(d) { d = d || new Date(); return pad(d.getDate()) + "-" + pad(d.getMonth() + 1) + "-" + d.getFullYear(); }
@@ -22,6 +24,7 @@
   function getJSON(url) { return getText(url).then(JSON.parse); }
   function hm(str) { var p = str.split(":"); var d = new Date(); d.setHours(+p[0], +p[1].slice(0, 2), 0, 0); return d; }
   function clock12(d) {
+    if (SET.clock24) return { t: ar(pad(d.getHours()) + ":" + pad(d.getMinutes())), ap: "" };
     var h = d.getHours() % 12 || 12;
     return { t: ar(h + ":" + pad(d.getMinutes())), ap: d.getHours() < 12 ? "ص" : "م" };
   }
@@ -46,27 +49,36 @@
 
   // ---------- مصادر البيانات ----------
   source("prayer", function () {
-    return getJSON("https://api.aladhan.com/v1/timingsByCity/" + todayKey() + "?city=" + encodeURIComponent(C.city) +
-      "&country=" + C.country + "&method=" + C.prayerMethod).then(function (j) {
+    return getJSON("https://api.aladhan.com/v1/timings/" + todayKey() + "?latitude=" + CITY.lat + "&longitude=" + CITY.lon +
+      "&method=" + SET.method).then(function (j) {
       var h = j.data.date.hijri;
       return { timings: j.data.timings, hijri: { day: h.day, month: h.month.ar, year: h.year }, day: todayKey() };
     });
   }, C.refreshMinutes.prayer);
 
   source("weather", function () {
-    return getJSON("https://api.open-meteo.com/v1/forecast?latitude=" + C.lat + "&longitude=" + C.lon +
+    return getJSON("https://api.open-meteo.com/v1/forecast?latitude=" + CITY.lat + "&longitude=" + CITY.lon +
       "&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m" +
       "&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=auto");
   }, C.refreshMinutes.weather);
 
   var SDB = "https://www.thesportsdb.com/api/v1/json/" + C.sportsKey + "/";
+  // رقم الفريق: معروف مسبقًا أو نبحث عنه مرة ونحفظه
+  function teamId() {
+    if (TEAM.id) return Promise.resolve(TEAM.id);
+    var c = load("teamId." + TEAM.name); if (c) return Promise.resolve(c);
+    return getJSON(SDB + "searchteams.php?t=" + encodeURIComponent(TEAM.name)).then(function (j) {
+      var t = (j.teams || []).filter(function (x) { return x.strSport === "Soccer" && x.strCountry === "Saudi Arabia"; })[0] || (j.teams || [])[0];
+      if (!t) throw new Error("team"); save("teamId." + TEAM.name, t.idTeam); return t.idTeam;
+    });
+  }
   source("next", function () {
-    return getJSON(SDB + "eventsnext.php?id=" + C.teamId).then(function (j) {
+    return teamId().then(function (id) { return getJSON(SDB + "eventsnext.php?id=" + id); }).then(function (j) {
       if (!j.events || !j.events.length) throw new Error("none"); return j.events[0];
     });
   }, C.refreshMinutes.matches);
   source("last", function () {
-    return getJSON(SDB + "eventslast.php?id=" + C.teamId).then(function (j) {
+    return teamId().then(function (id) { return getJSON(SDB + "eventslast.php?id=" + id); }).then(function (j) {
       if (!j.results || !j.results.length) throw new Error("none"); return j.results[0];
     });
   }, C.refreshMinutes.matches);
@@ -75,16 +87,16 @@
   function cleanTitle(t, s) { if (s && t.slice(-s.length) === s) t = t.slice(0, -s.length).replace(/\s*-\s*$/, ""); return t; }
   function splitSrc(t) { var m = t.match(/^(.*)\s+-\s+([^-]+)$/); return m ? { title: m[1], src: m[2] } : { title: t, src: "" }; }
   source("news", function () {
-    return getText(C.newsRss).then(function (xml) {
+    return getText(TVSET.newsUrl()).then(function (xml) {
       var doc = new DOMParser().parseFromString(xml, "text/xml");
-      return Array.prototype.slice.call(doc.getElementsByTagName("item"), 0, 4).map(function (it) {
+      return Array.prototype.slice.call(doc.getElementsByTagName("item"), 0, SET.newsCount).map(function (it) {
         var t = (it.getElementsByTagName("title")[0] || {}).textContent || "";
         var s = (it.getElementsByTagName("source")[0] || {}).textContent || "";
         return { title: cleanTitle(t, s), src: s };
       });
     }).catch(function () {
-      return getJSON("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(C.newsRss)).then(function (j) {
-        return (j.items || []).slice(0, 4).map(function (it) { return splitSrc(it.title || ""); });
+      return getJSON("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(TVSET.newsUrl())).then(function (j) {
+        return (j.items || []).slice(0, SET.newsCount).map(function (it) { return splitSrc(it.title || ""); });
       });
     }).then(function (items) { if (!items.length) throw new Error("empty"); return items; });
   }, C.refreshMinutes.news);
@@ -154,7 +166,7 @@
     $("wIcon").innerHTML = icon(k[1]);
     $("wTemp").textContent = ar(Math.round(c.temperature_2m)) + "°";
     $("wDesc").textContent = k[0] + " · رطوبة " + ar(c.relative_humidity_2m) + "٪";
-    $("wDays").innerHTML = w.daily.time.slice(0, 5).map(function (d, i) {
+    $("wDays").innerHTML = w.daily.time.slice(0, SET.weatherDays).map(function (d, i) {
       var name = i === 0 ? "اليوم" : FMT_WD.format(new Date(d + "T12:00:00"));
       return "<div>" + esc(name) + icon(WC(w.daily.weather_code[i])[1]) + "<div>" + ar(Math.round(w.daily.temperature_2m_max[i])) +
         '°</div><div class="lo">' + ar(Math.round(w.daily.temperature_2m_min[i])) + "°</div></div>";
@@ -164,7 +176,7 @@
   function renderMatch() {
     var n = state.next;
     if (n) {
-      var fav = function (t) { return t === C.teamName; };
+      var fav = function (t) { return t === TEAM.name; };
       if (state.shownMatch !== n.idEvent + n.strTimestamp) {
         state.shownMatch = n.idEvent + n.strTimestamp;
         put($("home"), badge(n.strHomeTeam, n.strHomeTeamBadge, fav(n.strHomeTeam)));
@@ -177,7 +189,7 @@
     }
     var l = state.last;
     if (l) {
-      var h = +l.intHomeScore, a = +l.intAwayScore, mine = l.strHomeTeam === C.teamName ? h - a : a - h;
+      var h = +l.intHomeScore, a = +l.intAwayScore, mine = l.strHomeTeam === TEAM.name ? h - a : a - h;
       $("lastRow").innerHTML = "<span>" + esc(teamAr(l.strHomeTeam)) + '</span><span class="score ' + (mine > 0 ? "win" : mine < 0 ? "loss" : "") + '">' +
         ar(h) + " - " + ar(a) + "</span><span>" + esc(teamAr(l.strAwayTeam)) + "</span>";
     }
@@ -189,6 +201,9 @@
     $("newsList").innerHTML = n.map(function (x, i) {
       return '<li class="' + (i === newsIdx % n.length ? "on" : "") + '">' + esc(x.title) + (x.src ? "<small>" + esc(x.src) + "</small>" : "") + "</li>";
     }).join("");
+    // نخفي الأخبار اللي ما تكفيها المساحة بدل ما تنقص
+    var box = $("newsList").parentNode, lis = $("newsList").children, lim = box.getBoundingClientRect().bottom;
+    for (var j = lis.length - 1; j > 0; j--) if (lis[j].getBoundingClientRect().bottom > lim) lis[j].style.display = "none";
   }
 
   function render() {
@@ -201,7 +216,7 @@
   // ---------- الأذكار ----------
   var dIdx = 0, dSet = null;
   function adhkarSet() {
-    var p = state.prayer; if (!p) return A.general;
+    var p = state.prayer; if (!p || SET.dhikrMode === "general") return A.general;
     var now = new Date();
     if (now >= hm(p.timings.Fajr) && now < hm(p.timings.Asr)) return A.morning.concat(A.general);
     if (now >= hm(p.timings.Asr) && now < hm(p.timings.Isha)) return A.evening.concat(A.general);
@@ -212,7 +227,10 @@
     var d = dSet[dIdx % dSet.length], el = $("dhikrText");
     el.classList.add("fade");
     setTimeout(function () {
-      el.textContent = d.t; el.classList.remove("fade");
+      el.textContent = d.t; el.style.fontSize = ""; el.classList.remove("fade");
+      // تصغير الخط إذا الذكر أطول من البطاقة
+      var size = parseFloat(getComputedStyle(el).fontSize), box = el.parentNode;
+      while (box.scrollHeight > box.clientHeight + 1 && size > 18) { size -= 2; el.style.fontSize = size + "px"; }
       $("dhikrCount").textContent = d.n > 1 ? ar(d.n) + " مرات" : "";
       $("dhikrTitle").textContent = dSet[0] === A.morning[0] ? "أذكار الصباح" : dSet[0] === A.evening[0] ? "أذكار المساء" : "ذكر";
       $("dhikrDots").innerHTML = dSet.map(function (_, i) { return '<i class="' + (i === dIdx % dSet.length ? "on" : "") + '"></i>'; }).join("");
@@ -243,6 +261,7 @@
     var o = $("orb"), x, y;
     if (ph === "night") { x = 1500; y = 220; } else { f = Math.max(0, Math.min(1, f)); x = 1760 - f * 1600; y = 780 - Math.sin(f * Math.PI) * 730; }
     o.setAttribute("transform", "translate(" + x + " " + y + ")");
+    if (SET.sky !== "auto" && SET.sky !== "plain") { ph = SET.sky; if (ph !== "night") { f = ph === "day" ? 0.45 : 0.92; x = 1760 - f * 1600; y = 780 - Math.sin(f * Math.PI) * 730; } else { x = 1500; y = 220; } o.setAttribute("transform", "translate(" + x + " " + y + ")"); }
     if (ph === lastPhase) return; lastPhase = ph;
     var c = PH[ph], r = document.documentElement.style;
     ["--s1", "--s2", "--s3", "--orb", "--d1", "--d2", "--d3"].forEach(function (k, i) { r.setProperty(k, c[i]); });
@@ -267,10 +286,12 @@
   function fit() { var k = Math.min(innerWidth / 1920, innerHeight / 1080); document.getElementById("stage").style.setProperty("--k", k); }
   addEventListener("resize", fit); fit();
 
-  $("cityName").textContent = C.cityAr; $("wCity").textContent = C.cityAr;
+  $("cityName").textContent = CITY.ar; $("wCity").textContent = CITY.ar;
+  $("newsSrc").textContent = TVSET.newsName();
+  $("matchTitle").textContent = "مباراة " + TEAM.ar + " القادمة";
   tick(); setInterval(tick, 1000);
   setInterval(function () { renderPrayer(); sky(); }, 60000);
-  nextDhikr(); setInterval(nextDhikr, 15000);
+  nextDhikr(); setInterval(nextDhikr, SET.dhikrEvery * 1000);
   setInterval(function () { newsIdx++; renderNews(); }, 9000);
   // تحديث المواقيت عند منتصف الليل
   setInterval(function () { if (state.prayer && !state.prayer.day) location.reload(); }, 300000);

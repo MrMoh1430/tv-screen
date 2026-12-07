@@ -14,27 +14,28 @@ LAYOUT: لوح 1920×1080 يتكيّف مع أي شاشة؛ يسار أذكار 
 }
 *{box-sizing:border-box;min-width:0;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#0b1430}
-body{color:var(--ink);font:400 26px/1.5 "Readex Pro",Tahoma,"Segoe UI",sans-serif}
+body.sky-plain,html:has(.sky-plain){background:#101626}
+body{color:var(--ink);font:400 calc(26px*var(--f,1))/1.5 "Readex Pro",Tahoma,"Segoe UI",sans-serif}
 #sky{position:fixed;inset:0;width:100%;height:100%}
 #stars circle{fill:#fff}
 #stage{
   position:absolute;top:50%;left:50%;width:1920px;height:1080px;
   transform:translate(-50%,-50%) scale(var(--k,1));
-  display:grid;grid-template-columns:500px 1fr 500px;gap:44px;padding:56px 64px;
+  display:grid;grid-template-columns:500px minmax(0,1fr) 500px;gap:44px;padding:100px 64px 56px;
   direction:ltr; /* ترتيب فعلي: يسار، وسط، يمين */
 }
 .col{direction:rtl;display:flex;flex-direction:column;gap:28px;height:100%;min-height:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:28px 32px}
 .card header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px}
-h2{font-size:24px;font-weight:600;color:var(--gold)}
-.muted{color:var(--mute);font-size:22px}
+h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
+.muted{color:var(--mute);font-size:calc(22px*var(--f,1))}
 .pill:empty{display:none}
-.pill{font-size:20px;padding:4px 14px;border-radius:99px;background:rgba(242,196,109,.16);color:var(--gold);white-space:nowrap}
+.pill{font-size:calc(20px*var(--f,1));padding:4px 14px;border-radius:99px;background:rgba(242,196,109,.16);color:var(--gold);white-space:nowrap}
 .pill.blue{background:rgba(31,111,224,.28);color:#cfe0ff}
 
 /* الأذكار */
 .dhikr{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.dhikr-text{flex:1;display:flex;align-items:center;font:400 44px/1.8 "Amiri",serif;transition:opacity .8s}
+.dhikr-text{flex:1;min-height:0;display:flex;align-items:center;font:400 calc(44px*var(--f,1))/1.8 "Amiri",serif;transition:opacity .8s}
 .dhikr-text.fade{opacity:0}
 .dots{display:flex;gap:8px;justify-content:center;margin-top:14px}
 .dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
@@ -42,50 +43,93 @@ h2{font-size:24px;font-weight:600;color:var(--gold)}
 
 /* الصلاة */
 .prayers ul{list-style:none;display:grid;gap:4px}
-.prayers li{display:flex;justify-content:space-between;padding:4px 16px;border-radius:14px;font-size:26px}
+.prayers li{display:flex;justify-content:space-between;padding:4px 16px;border-radius:14px;font-size:calc(26px*var(--f,1))}
 .prayers li.next{background:rgba(242,196,109,.18);color:var(--gold);font-weight:600}
 .prayers li.past{color:var(--mute)}
-.next-prayer{display:flex;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:24px}
+.next-prayer{display:flex;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:calc(24px*var(--f,1))}
 .next-prayer b{font-weight:600;color:var(--gold);direction:ltr}
 
 /* الساعة */
 .clock{text-align:center;padding:8px 0 4px;text-shadow:0 4px 30px rgba(0,0,0,.35)}
-.time{font-size:168px;font-weight:300;line-height:1.05;letter-spacing:-2px}
-.time small{font-size:48px;margin-inline-start:12px;color:var(--mute)}
-.dates{font-size:30px;color:var(--ink);opacity:.9;display:flex;justify-content:center;gap:22px;align-items:center}
+.time{font-size:calc(168px*var(--f,1));font-weight:300;line-height:1.05;letter-spacing:-2px}
+.time small{font-size:calc(48px*var(--f,1));margin-inline-start:12px;color:var(--mute)}
+.dates{font-size:calc(30px*var(--f,1));color:var(--ink);opacity:.9;display:flex;justify-content:center;gap:22px;align-items:center}
 .sep{width:8px;height:8px;border-radius:50%;background:var(--gold)}
 
 /* المباراة */
 .match{background:linear-gradient(160deg,rgba(20,70,170,.62),rgba(8,18,48,.62));border-color:rgba(120,170,255,.25)}
 .teams{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:center;gap:16px;padding:10px 0}
-.team{display:flex;flex-direction:column;align-items:center;gap:14px;font-size:32px;font-weight:600;text-align:center}
-.badge{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:600;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.18);overflow:hidden}
+.team{display:flex;flex-direction:column;align-items:center;gap:14px;font-size:calc(32px*var(--f,1));font-weight:600;text-align:center}
+.badge{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;font-size:calc(34px*var(--f,1));font-weight:600;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.18);overflow:hidden}
 .badge.img{background:none;border:0;border-radius:0}
 .badge img{width:100%;height:100%;object-fit:contain}
 .badge.fav{background:var(--blue)}
 .vs{text-align:center}
-.kickoff{font-size:26px;color:var(--mute)}
-.countdown{font-size:42px;font-weight:600;margin-top:6px;line-height:1.3}
+.kickoff{font-size:calc(26px*var(--f,1));color:var(--mute)}
+.countdown{font-size:calc(42px*var(--f,1));font-weight:600;margin-top:6px;line-height:1.3}
 .venue{text-align:center;margin-top:8px}
 .last{display:flex;justify-content:space-between;align-items:center;gap:20px}
-.last-row{display:flex;gap:18px;align-items:center;font-size:28px}
-.last-row .score{font-weight:600;font-size:34px;direction:ltr;padding:2px 18px;border-radius:12px;background:rgba(255,255,255,.1)}
+.last-row{display:flex;gap:18px;align-items:center;font-size:calc(28px*var(--f,1))}
+.last-row .score{font-weight:600;font-size:calc(34px*var(--f,1));direction:ltr;padding:2px 18px;border-radius:12px;background:rgba(255,255,255,.1)}
 .last-row .win{background:rgba(60,170,100,.35)}.last-row .loss{background:rgba(200,70,60,.35)}
 
 /* الطقس */
 .w-now{display:flex;align-items:center;gap:22px}
 .w-icon{width:110px;height:110px}
-.w-temp{font-size:76px;font-weight:300;line-height:1}
-.w-days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:20px;text-align:center;font-size:22px}
+.w-temp{font-size:calc(76px*var(--f,1));font-weight:300;line-height:1}
+.w-days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:20px;text-align:center;font-size:calc(22px*var(--f,1))}
 .w-days svg{width:46px;height:46px;display:block;margin:4px auto}
 .w-days .lo{color:var(--mute)}
 
 /* الأخبار */
 .news{flex:1;min-height:0;overflow:hidden}
 .news ol{list-style:none;display:grid;gap:12px}
-.news li{padding:10px 16px;border-radius:16px;font-size:24px;line-height:1.45;color:var(--mute);transition:background .6s,color .6s}
+.news li{padding:10px 16px;border-radius:16px;font-size:calc(24px*var(--f,1));line-height:1.45;color:var(--mute);transition:background .6s,color .6s}
 .news li.on{background:rgba(255,255,255,.1);color:var(--ink)}
-.news li small{display:block;font-size:18px;color:var(--gold);margin-top:2px}
+.news li small{display:block;font-size:calc(18px*var(--f,1));color:var(--gold);margin-top:2px}
 
-.sample{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);direction:rtl;font-size:18px;color:var(--mute);background:var(--panel);padding:4px 16px;border-radius:99px}
+.sample{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);direction:rtl;font-size:calc(18px*var(--f,1));color:var(--mute);background:var(--panel);padding:4px 16px;border-radius:99px}
 @media (prefers-reduced-motion:reduce){.dhikr-text,.news li{transition:none}}
+
+/* الشريط العلوي */
+.topbar{position:absolute;top:26px;right:64px;display:flex;gap:14px;direction:rtl}
+.tb{font:inherit;font-size:calc(22px*var(--f,1));color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:8px 22px;cursor:pointer}
+.focusable{outline:none;transition:transform .15s,background .15s}
+.focusable:focus{background:rgba(242,196,109,.9);color:#1a1205;transform:scale(1.06)}
+
+/* صف التطبيقات (أندرويد) */
+.has-apps #stage{padding-bottom:230px}
+.has-apps .time{font-size:calc(120px*var(--f,1))}
+.apps-row{position:absolute;left:64px;right:64px;bottom:40px;height:160px;display:flex;gap:22px;direction:rtl;overflow:hidden;padding:8px}
+.app{flex:0 0 200px;height:140px;border-radius:24px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative;cursor:pointer}
+.app img{max-width:120px;max-height:64px;object-fit:contain}
+.app span{font-size:calc(20px*var(--f,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.app .star{position:absolute;top:8px;left:12px;color:var(--gold);font-style:normal}
+.app:focus .star{color:#1a1205}
+
+/* شاشة الإعدادات وكل التطبيقات */
+.overlay{position:absolute;top:0;bottom:0;right:0;width:820px;background:rgba(8,10,20,.97);direction:rtl;padding:48px 48px 24px;display:flex;flex-direction:column;z-index:5}
+.overlay.wide{left:0;width:auto}
+.overlay[hidden]{display:none}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px;gap:20px}
+.panel-head h2{font-size:calc(34px*var(--f,1))}
+.panel-body{overflow-y:auto;flex:1;padding:4px 10px}
+.panel-body h3{font-size:calc(20px*var(--f,1));color:var(--mute);font-weight:400;margin:22px 0 8px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-radius:16px;font-size:calc(26px*var(--f,1));cursor:pointer}
+.row .val{color:var(--gold);white-space:nowrap}
+.row:focus .val{color:#1a1205}
+.row:focus{transform:none}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:22px;overflow-y:auto;padding:8px}
+.grid .app{flex:none;width:auto}
+
+/* إخفاء الأقسام */
+.no-clock .clock,.no-dhikr .dhikr,.no-prayer .prayers,.no-match .match,.no-last .last,.no-weather .weather,.no-news .news{display:none}
+.no-left .left,.no-right .right{display:none}
+.no-left #stage{grid-template-columns:0 minmax(0,1fr) 500px}
+.no-right #stage{grid-template-columns:500px minmax(0,1fr) 0}
+.no-left.no-right #stage{grid-template-columns:0 minmax(0,1fr) 0}
+.no-prayer .dhikr,.no-weather .news{flex:1}
+.no-dhikr .prayers,.no-news .weather{flex:1}
+.sky-plain #sky{display:none}
+.sky-plain{background:#101626}
+.center{justify-content:flex-start}
