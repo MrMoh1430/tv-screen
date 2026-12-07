@@ -1,0 +1,272 @@
+// شاشة البيت: منطق العرض. بدون مكتبات، ويعمل على متصفحات التلفزيونات القديمة (بدون ?. و ??)
+(function () {
+  "use strict";
+  var C = window.TV_CONFIG, S = window.SAMPLE, A = window.ADHKAR;
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { prayer: null, weather: null, next: null, last: null, news: null, sample: {} };
+
+  // ---------- أدوات ----------
+  var DIG = "٠١٢٣٤٥٦٧٨٩";
+  function ar(s) { return String(s).replace(/[0-9]/g, function (d) { return DIG[d]; }); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function todayKey(d) { d = d || new Date(); return pad(d.getDate()) + "-" + pad(d.getMonth() + 1) + "-" + d.getFullYear(); }
+  function save(k, v) { try { localStorage.setItem("tv." + k, JSON.stringify(v)); } catch (e) {} }
+  function load(k) { try { return JSON.parse(localStorage.getItem("tv." + k)); } catch (e) { return null; } }
+  function getText(url) {
+    return new Promise(function (ok, fail) {
+      var t = setTimeout(function () { fail(new Error("timeout")); }, 12000);
+      fetch(url).then(function (r) { clearTimeout(t); if (!r.ok) throw new Error(r.status); return r.text(); }).then(ok, fail);
+    });
+  }
+  function getJSON(url) { return getText(url).then(JSON.parse); }
+  function hm(str) { var p = str.split(":"); var d = new Date(); d.setHours(+p[0], +p[1].slice(0, 2), 0, 0); return d; }
+  function clock12(d) {
+    var h = d.getHours() % 12 || 12;
+    return { t: ar(h + ":" + pad(d.getMinutes())), ap: d.getHours() < 12 ? "ص" : "م" };
+  }
+  function span(ms) {
+    if (ms < 0) ms = 0;
+    var s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    if (d > 0) return "بعد " + (d === 1 ? "يوم" : d === 2 ? "يومين" : ar(d) + (d <= 10 ? " أيام" : " يومًا")) + (h ? " و" + (h === 1 ? "ساعة" : h === 2 ? "ساعتين" : ar(h) + (h <= 10 ? " ساعات" : " ساعة")) : "");
+    return ar(pad(h) + ":" + pad(m) + ":" + pad(s % 60));
+  }
+  // كل مصدر: جرّب الشبكة، ثم آخر بيانات محفوظة، ثم التجريبية
+  function source(name, fetcher, every) {
+    function run() {
+      fetcher().then(function (v) { state[name] = v; state.sample[name] = false; save(name, v); render(); })
+        .catch(function () {
+          if (state[name]) return;
+          var c = load(name);
+          state[name] = c || S[name]; state.sample[name] = !c; render();
+        });
+    }
+    run(); setInterval(run, every * 60000);
+  }
+
+  // ---------- مصادر البيانات ----------
+  source("prayer", function () {
+    return getJSON("https://api.aladhan.com/v1/timingsByCity/" + todayKey() + "?city=" + encodeURIComponent(C.city) +
+      "&country=" + C.country + "&method=" + C.prayerMethod).then(function (j) {
+      var h = j.data.date.hijri;
+      return { timings: j.data.timings, hijri: { day: h.day, month: h.month.ar, year: h.year }, day: todayKey() };
+    });
+  }, C.refreshMinutes.prayer);
+
+  source("weather", function () {
+    return getJSON("https://api.open-meteo.com/v1/forecast?latitude=" + C.lat + "&longitude=" + C.lon +
+      "&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m" +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=auto");
+  }, C.refreshMinutes.weather);
+
+  var SDB = "https://www.thesportsdb.com/api/v1/json/" + C.sportsKey + "/";
+  source("next", function () {
+    return getJSON(SDB + "eventsnext.php?id=" + C.teamId).then(function (j) {
+      if (!j.events || !j.events.length) throw new Error("none"); return j.events[0];
+    });
+  }, C.refreshMinutes.matches);
+  source("last", function () {
+    return getJSON(SDB + "eventslast.php?id=" + C.teamId).then(function (j) {
+      if (!j.results || !j.results.length) throw new Error("none"); return j.results[0];
+    });
+  }, C.refreshMinutes.matches);
+
+  source("news", function () {
+    return getText(C.newsRss).then(function (xml) {
+      var doc = new DOMParser().parseFromString(xml, "text/xml");
+      var items = Array.prototype.slice.call(doc.getElementsByTagName("item"), 0, 4).map(function (it) {
+        var t = (it.getElementsByTagName("title")[0] || {}).textContent || "";
+        var s = (it.getElementsByTagName("source")[0] || {}).textContent || "";
+        if (s && t.slice(-s.length) === s) t = t.slice(0, -s.length).replace(/\s*-\s*$/, "");
+        return { title: t, src: s };
+      });
+      if (!items.length) throw new Error("empty"); return items;
+    });
+  }, C.refreshMinutes.news);
+
+  // ---------- الأسماء بالعربي ----------
+  var TEAMS = { "Al-Hilal": "الهلال", "Al-Nassr": "النصر", "Al-Ittihad": "الاتحاد", "Al-Ahli": "الأهلي", "Al-Ahli Saudi": "الأهلي",
+    "Al-Qadsiah": "القادسية", "Al-Shabab": "الشباب", "Al-Ettifaq": "الاتفاق", "Al-Taawoun": "التعاون", "Al-Fateh": "الفتح",
+    "Al-Fayha": "الفيحاء", "Al-Khaleej": "الخليج", "Al-Riyadh": "الرياض", "Al-Kholood": "الخلود", "Al-Okhdood": "الأخدود",
+    "Damac": "ضمك", "Al-Hazem": "الحزم", "Al-Najma": "النجمة", "NEOM": "نيوم", "Neom": "نيوم", "Shabab Al-Ahli Dubai": "شباب الأهلي دبي" };
+  var LEAGUES = { "Saudi-Arabian Pro League": "دوري روشن", "AFC Champions League Elite": "أبطال آسيا للنخبة",
+    "AFC Champions League": "أبطال آسيا", "Saudi King's Cup": "كأس الملك", "King's Cup": "كأس الملك", "Saudi Super Cup": "السوبر السعودي",
+    "FIFA Club World Cup": "كأس العالم للأندية" };
+  function teamAr(n) { return TEAMS[n] || n || ""; }
+
+  // ---------- العرض ----------
+  var PR = [["Fajr", "الفجر"], ["Sunrise", "الشروق"], ["Dhuhr", "الظهر"], ["Asr", "العصر"], ["Maghrib", "المغرب"], ["Isha", "العشاء"]];
+  var FMT_D = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { weekday: "long", day: "numeric", month: "long" });
+  var FMT_WD = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { weekday: "short" });
+  var FMT_KO = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { weekday: "long", hour: "numeric", minute: "2-digit" });
+
+  function badge(name, img, fav) {
+    var b = document.createElement("div"), word = teamAr(name).split(" ")[0].replace(/^ال/, "");
+    b.className = "badge" + (fav ? " fav" : "");
+    b.textContent = word;
+    if (img) {
+      var im = new Image(); im.alt = "";
+      im.onload = function () { b.textContent = ""; b.className = "badge img"; b.appendChild(im); };
+      im.src = img;
+    }
+    var nm = document.createElement("span"); nm.textContent = teamAr(name);
+    return [b, nm];
+  }
+  function put(el, nodes) { el.innerHTML = ""; nodes.forEach(function (n) { el.appendChild(n); }); }
+
+  function renderPrayer() {
+    var p = state.prayer; if (!p) return;
+    var now = new Date(), next = null;
+    $("prayerList").innerHTML = PR.map(function (x) {
+      var t = hm(p.timings[x[0]]), cls = t < now ? "past" : "";
+      if (!next && t >= now && x[0] !== "Sunrise") { next = { name: x[1], at: t }; cls = "next"; }
+      var c = clock12(t);
+      return '<li class="' + cls + '"><span>' + x[1] + "</span><span>" + c.t + " " + c.ap + "</span></li>";
+    }).join("");
+    if (!next) { var f = hm(p.timings.Fajr); f.setDate(f.getDate() + 1); next = { name: "الفجر", at: f }; }
+    state.nextPrayer = next;
+    $("nextName").textContent = "باقي على " + next.name;
+    $("hijri").textContent = ar(p.hijri.day) + " " + p.hijri.month + " " + ar(p.hijri.year) + "هـ";
+  }
+
+  var WC = function (c) {
+    if (c === 0) return ["صحو", "sun"]; if (c <= 2) return ["غائم جزئيًا", "part"]; if (c === 3) return ["غائم", "cloud"];
+    if (c === 45 || c === 48) return ["ضباب", "fog"]; if (c <= 57) return ["رذاذ", "rain"]; if (c <= 67) return ["مطر", "rain"];
+    if (c <= 77) return ["ثلج", "snow"]; if (c <= 82) return ["زخات مطر", "rain"]; return ["عواصف رعدية", "storm"];
+  };
+  function icon(kind) {
+    var sun = '<circle cx="32" cy="30" r="12" fill="#f6c453"/>';
+    var cloud = '<path d="M18 46h28a10 10 0 0 0 0-20 14 14 0 0 0-27 3 9 9 0 0 0-1 17z" fill="#e8ecf4"/>';
+    var drops = '<path d="M24 52l-3 7M34 52l-3 7M44 52l-3 7" stroke="#7fb3ff" stroke-width="3" stroke-linecap="round"/>';
+    var g = { sun: sun, part: '<g transform="translate(8 -6)">' + sun + "</g>" + cloud, cloud: cloud, fog: cloud + '<path d="M14 54h36M18 60h28" stroke="#cfd6e2" stroke-width="3" stroke-linecap="round"/>',
+      rain: cloud + drops, snow: cloud + '<g fill="#fff"><circle cx="24" cy="56" r="2.5"/><circle cx="34" cy="58" r="2.5"/><circle cx="44" cy="56" r="2.5"/></g>',
+      storm: cloud + '<path d="M34 48l-6 9h6l-4 8" stroke="#f6c453" stroke-width="3" fill="none"/>' };
+    return '<svg viewBox="0 0 64 64" aria-hidden="true">' + g[kind] + "</svg>";
+  }
+  function renderWeather() {
+    var w = state.weather; if (!w) return;
+    var c = w.current, k = WC(c.weather_code);
+    $("wIcon").innerHTML = icon(k[1]);
+    $("wTemp").textContent = ar(Math.round(c.temperature_2m)) + "°";
+    $("wDesc").textContent = k[0] + " · رطوبة " + ar(c.relative_humidity_2m) + "٪";
+    $("wDays").innerHTML = w.daily.time.slice(0, 5).map(function (d, i) {
+      var name = i === 0 ? "اليوم" : FMT_WD.format(new Date(d + "T12:00:00"));
+      return "<div>" + esc(name) + icon(WC(w.daily.weather_code[i])[1]) + "<div>" + ar(Math.round(w.daily.temperature_2m_max[i])) +
+        '°</div><div class="lo">' + ar(Math.round(w.daily.temperature_2m_min[i])) + "°</div></div>";
+    }).join("");
+  }
+
+  function renderMatch() {
+    var n = state.next;
+    if (n) {
+      var fav = function (t) { return t === C.teamName; };
+      if (state.shownMatch !== n.idEvent + n.strTimestamp) {
+        state.shownMatch = n.idEvent + n.strTimestamp;
+        put($("home"), badge(n.strHomeTeam, n.strHomeTeamBadge, fav(n.strHomeTeam)));
+        put($("away"), badge(n.strAwayTeam, n.strAwayTeamBadge, fav(n.strAwayTeam)));
+      }
+      $("league").textContent = LEAGUES[n.strLeague] || n.strLeague || "";
+      state.kick = new Date((n.strTimestamp || (n.dateEvent + "T" + (n.strTime || "00:00:00"))) + "Z");
+      $("kickoff").textContent = FMT_KO.format(state.kick);
+      $("venue").textContent = n.strVenue ? "الملعب: " + n.strVenue : "";
+    }
+    var l = state.last;
+    if (l) {
+      var h = +l.intHomeScore, a = +l.intAwayScore, mine = l.strHomeTeam === C.teamName ? h - a : a - h;
+      $("lastRow").innerHTML = "<span>" + esc(teamAr(l.strHomeTeam)) + '</span><span class="score ' + (mine > 0 ? "win" : mine < 0 ? "loss" : "") + '">' +
+        ar(h) + " - " + ar(a) + "</span><span>" + esc(teamAr(l.strAwayTeam)) + "</span>";
+    }
+  }
+
+  var newsIdx = 0;
+  function renderNews() {
+    var n = state.news || []; if (!n.length) return;
+    $("newsList").innerHTML = n.map(function (x, i) {
+      return '<li class="' + (i === newsIdx % n.length ? "on" : "") + '">' + esc(x.title) + (x.src ? "<small>" + esc(x.src) + "</small>" : "") + "</li>";
+    }).join("");
+  }
+
+  function render() {
+    renderPrayer(); renderWeather(); renderMatch(); renderNews(); sky();
+    var anySample = Object.keys(state.sample).some(function (k) { return state.sample[k]; });
+    $("sampleNote").hidden = !anySample;
+    if (dSet && adhkarSet().length !== dSet.length) nextDhikr();
+  }
+
+  // ---------- الأذكار ----------
+  var dIdx = 0, dSet = null;
+  function adhkarSet() {
+    var p = state.prayer; if (!p) return A.general;
+    var now = new Date();
+    if (now >= hm(p.timings.Fajr) && now < hm(p.timings.Asr)) return A.morning.concat(A.general);
+    if (now >= hm(p.timings.Asr) && now < hm(p.timings.Isha)) return A.evening.concat(A.general);
+    return A.general;
+  }
+  function nextDhikr() {
+    var set = adhkarSet(); if (set !== dSet && (!dSet || set.length !== dSet.length)) { dSet = set; dIdx = 0; }
+    var d = dSet[dIdx % dSet.length], el = $("dhikrText");
+    el.classList.add("fade");
+    setTimeout(function () {
+      el.textContent = d.t; el.classList.remove("fade");
+      $("dhikrCount").textContent = d.n > 1 ? ar(d.n) + " مرات" : "";
+      $("dhikrTitle").textContent = dSet[0] === A.morning[0] ? "أذكار الصباح" : dSet[0] === A.evening[0] ? "أذكار المساء" : "ذكر";
+      $("dhikrDots").innerHTML = dSet.map(function (_, i) { return '<i class="' + (i === dIdx % dSet.length ? "on" : "") + '"></i>'; }).join("");
+      dIdx++;
+    }, 800);
+  }
+
+  // ---------- السماء ----------
+  var PH = {
+    night:   ["#060a1c", "#111a3a", "#2a2f55", "#e9eefc", "#2b2540", "#1f1a30", "#151121"],
+    dawn:    ["#1c2450", "#7a5f8c", "#f0a37a", "#ffe2b8", "#8a5a48", "#6a4334", "#452b22"],
+    day:     ["#2f7fd0", "#7fb8e8", "#f2dcb4", "#fff6dc", "#d9a56a", "#bf8a55", "#9a6a40"],
+    asr:     ["#3f84c8", "#a9c6dc", "#f4c98e", "#fff0c8", "#d49a5e", "#b57c48", "#8c5c35"],
+    sunset:  ["#22285a", "#b0567a", "#f39a52", "#ffd08a", "#9a5a3c", "#74402c", "#4a2a1e"]
+  };
+  var lastPhase = "";
+  function sky() {
+    var p = state.prayer, now = new Date(), ph = "night", f = 0.5;
+    if (p) {
+      var T = function (k) { return hm(p.timings[k]); };
+      var mag = T("Maghrib"), fj = T("Fajr"), sr = T("Sunrise");
+      if (now >= fj && now < new Date(+sr + 30 * 60000)) ph = "dawn";
+      else if (now >= sr && now < T("Asr")) ph = "day";
+      else if (now >= T("Asr") && now < new Date(+mag - 40 * 60000)) ph = "asr";
+      else if (now >= new Date(+mag - 40 * 60000) && now < T("Isha")) ph = "sunset";
+      f = (now - sr) / (mag - sr); // موقع الشمس على مدارها
+    }
+    var o = $("orb"), x, y;
+    if (ph === "night") { x = 1500; y = 220; } else { f = Math.max(0, Math.min(1, f)); x = 1760 - f * 1600; y = 780 - Math.sin(f * Math.PI) * 730; }
+    o.setAttribute("transform", "translate(" + x + " " + y + ")");
+    if (ph === lastPhase) return; lastPhase = ph;
+    var c = PH[ph], r = document.documentElement.style;
+    ["--s1", "--s2", "--s3", "--orb", "--d1", "--d2", "--d3"].forEach(function (k, i) { r.setProperty(k, c[i]); });
+    $("stars").style.opacity = ph === "night" ? 1 : ph === "dawn" || ph === "sunset" ? 0.3 : 0;
+  }
+  (function stars() {
+    var s = "", seed = 7;
+    function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    for (var i = 0; i < 140; i++) s += '<circle cx="' + (rnd() * 1920 | 0) + '" cy="' + (rnd() * 650 | 0) + '" r="' + (rnd() * 1.8 + 0.4).toFixed(1) + '" opacity="' + (rnd() * 0.7 + 0.3).toFixed(2) + '"/>';
+    $("stars").innerHTML = s;
+  })();
+
+  // ---------- الساعة والتحجيم ----------
+  function tick() {
+    var now = new Date(), c = clock12(now);
+    $("time").innerHTML = c.t + "<small>" + c.ap + "</small>";
+    $("greg").textContent = FMT_D.format(now);
+    if (state.nextPrayer) $("nextIn").textContent = span(state.nextPrayer.at - now);
+    if (state.kick) $("countdown").textContent = state.kick > now ? span(state.kick - now) : "جارية الآن";
+    if (state.prayer && state.prayer.day && state.prayer.day !== todayKey()) state.prayer.day = null; // يوم جديد: تحدّث المواقيت
+  }
+  function fit() { var k = Math.min(innerWidth / 1920, innerHeight / 1080); document.getElementById("stage").style.setProperty("--k", k); }
+  addEventListener("resize", fit); fit();
+
+  $("cityName").textContent = C.cityAr; $("wCity").textContent = C.cityAr;
+  tick(); setInterval(tick, 1000);
+  setInterval(function () { renderPrayer(); sky(); }, 60000);
+  nextDhikr(); setInterval(nextDhikr, 15000);
+  setInterval(function () { newsIdx++; renderNews(); }, 9000);
+  // تحديث المواقيت عند منتصف الليل
+  setInterval(function () { if (state.prayer && !state.prayer.day) location.reload(); }, 300000);
+})();

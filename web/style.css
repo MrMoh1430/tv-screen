@@ -1,0 +1,91 @@
+/*
+VOICE: هادئ ومهيب، شاشة بيت لا لوحة تحكم
+IDEA: نافذة على الصحراء، السماء تتبع أوقات الصلاة (فجر، نهار، عصر، مغرب، ليل)
+PICTURE: كثبان ومدار الشمس أو القمر يملأ الخلفية كلها
+COLOUR and TYPE: ألوان السماء والرمل، أزرق الهلال للمباراة فقط؛ Readex Pro للواجهة، Amiri للأذكار
+LAYOUT: لوح 1920×1080 يتكيّف مع أي شاشة؛ يسار أذكار وصلاة، وسط ساعة ومباراة، يمين طقس وأخبار
+*/
+:root{
+  --s1:#0b1430;--s2:#26315a;--s3:#c98a5a;--orb:#fff3d6;
+  --d1:#7a4e33;--d2:#5a3826;--d3:#3a2418;
+  --panel:rgba(10,12,22,.52);--line:rgba(255,255,255,.12);
+  --ink:#fbf7f0;--mute:rgba(251,247,240,.62);--gold:#f2c46d;--blue:#1f6fe0;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b1430}
+body{color:var(--ink);font:400 26px/1.5 "Readex Pro",Tahoma,"Segoe UI",sans-serif}
+#sky{position:fixed;inset:0;width:100%;height:100%}
+#stars circle{fill:#fff}
+#stage{
+  position:absolute;top:50%;left:50%;width:1920px;height:1080px;
+  transform:translate(-50%,-50%) scale(var(--k,1));
+  display:grid;grid-template-columns:500px 1fr 500px;gap:44px;padding:56px 64px;
+  direction:ltr; /* ترتيب فعلي: يسار، وسط، يمين */
+}
+.col{direction:rtl;display:flex;flex-direction:column;gap:28px;height:100%;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:28px 32px}
+.card header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px}
+h2{font-size:24px;font-weight:600;color:var(--gold)}
+.muted{color:var(--mute);font-size:22px}
+.pill:empty{display:none}
+.pill{font-size:20px;padding:4px 14px;border-radius:99px;background:rgba(242,196,109,.16);color:var(--gold);white-space:nowrap}
+.pill.blue{background:rgba(31,111,224,.28);color:#cfe0ff}
+
+/* الأذكار */
+.dhikr{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.dhikr-text{flex:1;display:flex;align-items:center;font:400 44px/1.8 "Amiri",serif;transition:opacity .8s}
+.dhikr-text.fade{opacity:0}
+.dots{display:flex;gap:8px;justify-content:center;margin-top:14px}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--gold)}
+
+/* الصلاة */
+.prayers ul{list-style:none;display:grid;gap:4px}
+.prayers li{display:flex;justify-content:space-between;padding:4px 16px;border-radius:14px;font-size:26px}
+.prayers li.next{background:rgba(242,196,109,.18);color:var(--gold);font-weight:600}
+.prayers li.past{color:var(--mute)}
+.next-prayer{display:flex;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:24px}
+.next-prayer b{font-weight:600;color:var(--gold);direction:ltr}
+
+/* الساعة */
+.clock{text-align:center;padding:8px 0 4px;text-shadow:0 4px 30px rgba(0,0,0,.35)}
+.time{font-size:168px;font-weight:300;line-height:1.05;letter-spacing:-2px}
+.time small{font-size:48px;margin-inline-start:12px;color:var(--mute)}
+.dates{font-size:30px;color:var(--ink);opacity:.9;display:flex;justify-content:center;gap:22px;align-items:center}
+.sep{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+
+/* المباراة */
+.match{background:linear-gradient(160deg,rgba(20,70,170,.62),rgba(8,18,48,.62));border-color:rgba(120,170,255,.25)}
+.teams{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:center;gap:16px;padding:10px 0}
+.team{display:flex;flex-direction:column;align-items:center;gap:14px;font-size:32px;font-weight:600;text-align:center}
+.badge{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:600;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.18);overflow:hidden}
+.badge.img{background:none;border:0;border-radius:0}
+.badge img{width:100%;height:100%;object-fit:contain}
+.badge.fav{background:var(--blue)}
+.vs{text-align:center}
+.kickoff{font-size:26px;color:var(--mute)}
+.countdown{font-size:42px;font-weight:600;margin-top:6px;line-height:1.3}
+.venue{text-align:center;margin-top:8px}
+.last{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.last-row{display:flex;gap:18px;align-items:center;font-size:28px}
+.last-row .score{font-weight:600;font-size:34px;direction:ltr;padding:2px 18px;border-radius:12px;background:rgba(255,255,255,.1)}
+.last-row .win{background:rgba(60,170,100,.35)}.last-row .loss{background:rgba(200,70,60,.35)}
+
+/* الطقس */
+.w-now{display:flex;align-items:center;gap:22px}
+.w-icon{width:110px;height:110px}
+.w-temp{font-size:76px;font-weight:300;line-height:1}
+.w-days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:20px;text-align:center;font-size:22px}
+.w-days svg{width:46px;height:46px;display:block;margin:4px auto}
+.w-days .lo{color:var(--mute)}
+
+/* الأخبار */
+.news{flex:1;min-height:0;overflow:hidden}
+.news ol{list-style:none;display:grid;gap:12px}
+.news li{padding:10px 16px;border-radius:16px;font-size:24px;line-height:1.45;color:var(--mute);transition:background .6s,color .6s}
+.news li.on{background:rgba(255,255,255,.1);color:var(--ink)}
+.news li small{display:block;font-size:18px;color:var(--gold);margin-top:2px}
+
+.sample{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);direction:rtl;font-size:18px;color:var(--mute);background:var(--panel);padding:4px 16px;border-radius:99px}
+@media (prefers-reduced-motion:reduce){.dhikr-text,.news li{transition:none}}

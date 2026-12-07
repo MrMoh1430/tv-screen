@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شاشة البيت</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Readex+Pro:wght@300;400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg id="sky" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--s1)"/>
+      <stop offset=".55" style="stop-color:var(--s2)"/>
+      <stop offset="1" style="stop-color:var(--s3)"/>
+    </linearGradient>
+    <radialGradient id="glowG">
+      <stop offset="0" style="stop-color:var(--orb);stop-opacity:.55"/>
+      <stop offset="1" style="stop-color:var(--orb);stop-opacity:0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#skyG)"/>
+  <g id="stars"></g>
+  <g id="orb"><circle r="200" fill="url(#glowG)"/><circle r="40" style="fill:var(--orb)"/></g>
+  <path style="fill:var(--d1)" d="M0 760 C 260 690 520 700 760 745 S 1240 820 1500 760 S 1820 700 1920 720 V1080 H0Z"/>
+  <path style="fill:var(--d2)" d="M0 860 C 300 800 560 830 860 880 S 1400 900 1660 840 S 1880 820 1920 830 V1080 H0Z"/>
+  <path style="fill:var(--d3)" d="M0 960 C 380 900 700 930 1000 975 S 1560 990 1920 930 V1080 H0Z"/>
+</svg>
+
+<main id="stage">
+  <!-- يسار: الأذكار والصلاة -->
+  <section class="col left">
+    <article class="card dhikr">
+      <header><h2 id="dhikrTitle">أذكار</h2><span id="dhikrCount" class="pill"></span></header>
+      <p id="dhikrText" class="dhikr-text"></p>
+      <div id="dhikrDots" class="dots"></div>
+    </article>
+    <article class="card prayers">
+      <header><h2>مواقيت الصلاة</h2><span class="muted" id="cityName"></span></header>
+      <ul id="prayerList"></ul>
+      <div class="next-prayer"><span id="nextName"></span><b id="nextIn"></b></div>
+    </article>
+  </section>
+
+  <!-- الوسط: الساعة والهلال -->
+  <section class="col center">
+    <div class="clock">
+      <div id="time" class="time"></div>
+      <div class="dates"><span id="hijri"></span><span class="sep"></span><span id="greg"></span></div>
+    </div>
+    <article class="card match">
+      <header><h2>المباراة القادمة</h2><span id="league" class="pill blue"></span></header>
+      <div class="teams">
+        <div class="team" id="home"></div>
+        <div class="vs"><div id="kickoff" class="kickoff"></div><div id="countdown" class="countdown"></div></div>
+        <div class="team" id="away"></div>
+      </div>
+      <div id="venue" class="muted venue"></div>
+    </article>
+    <article class="card last">
+      <span class="muted">آخر نتيجة</span>
+      <div id="lastRow" class="last-row"></div>
+    </article>
+  </section>
+
+  <!-- يمين: الطقس والأخبار -->
+  <section class="col right">
+    <article class="card weather">
+      <header><h2>الطقس</h2><span class="muted" id="wCity"></span></header>
+      <div class="w-now"><div id="wIcon" class="w-icon"></div><div><div id="wTemp" class="w-temp"></div><div id="wDesc" class="muted"></div></div></div>
+      <div id="wDays" class="w-days"></div>
+    </article>
+    <article class="card news">
+      <header><h2>الأخبار</h2><span id="newsSrc" class="muted"></span></header>
+      <ol id="newsList"></ol>
+    </article>
+  </section>
+
+  <div id="sampleNote" class="sample" hidden>بعض البيانات تجريبية لأن الاتصال غير متاح</div>
+</main>
+
+<script src="config.js"></script>
+<script src="adhkar.js"></script>
+<script src="sample.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
