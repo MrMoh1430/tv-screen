@@ -13,8 +13,8 @@
 npm i -g @webos-tools/cli
 ares-setup-device --add tv -i "host=IP_التلفزيون" -i "port=9922" -i "username=prisoner"
 ares-novacom --device tv --getkey        # اكتب الرمز اللي ظهر على التلفزيون
-ares-install --device tv tvscreen-webos.ipk
-ares-launch --device tv com.mrmoh.tvscreen
+ares-install --device tv itv-webos.ipk
+ares-launch --device tv com.mrmoh.itv
 ```
 ملف `.ipk` تلقاه في صفحة Releases في المستودع (آخر نسخة)، أو تبنيه بنفسك بـ `./scripts/build.sh`.
 

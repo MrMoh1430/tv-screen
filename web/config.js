@@ -31,7 +31,7 @@
     // الأقسام
     showClock: true, showDhikr: true, showPrayer: true, showMatch: true, showLast: true, showWeather: true, showNews: true, showApps: true,
     // المظهر
-    fontScale: 1, sky: "photos", bgPick: "all", bgEvery: 30, panel: "normal", clock24: false, digits: "ar",
+    fontScale: 1, accent: "gold", cards: "glass", sky: "photos", bgPick: "all", bgEvery: 30, clock24: false, digits: "ar",
     // الصلاة والأذكار
     city: "riyadh", method: 4, dhikrEvery: 15, dhikrMode: "auto",
     // المباريات

@@ -20,6 +20,11 @@
 
   // ---------- قائمة الإعدادات ----------
   var ON = [[true, "ظاهر"], [false, "مخفي"]];
+  // اسم، عربي، اللون، لون النص فوقه
+  var ACCENTS = [["gold", "ذهبي", "#f2c46d", "#1a1205"], ["blue", "أزرق", "#5aa2ff", "#04142e"], ["mint", "نعناعي", "#5fe0b0", "#04231a"],
+    ["rose", "وردي", "#ff8fb8", "#2e0616"], ["violet", "بنفسجي", "#b79bff", "#160c33"], ["orange", "برتقالي", "#ffa45c", "#2b1200"],
+    ["sand", "رملي", "#e8d3b0", "#231a0c"], ["white", "أبيض", "#ffffff", "#111111"]];
+  function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")"; }
   var SCHEMA = [
     ["الأقسام", [
       ["showClock", "الساعة والتاريخ", ON], ["showDhikr", "الأذكار", ON], ["showPrayer", "مواقيت الصلاة", ON],
@@ -31,7 +36,8 @@
       ["sky", "الخلفية", [["photos", "صور طبيعة"], ["auto", "صحراء تتغير مع الوقت"], ["day", "صحراء نهار"], ["sunset", "صحراء غروب"], ["night", "صحراء ليل"], ["plain", "لون سادة"]]],
       ["bgPick", "الصورة", [["all", "كل الصور بالتناوب"]].concat((window.BG_LIST || []).map(function (b) { return [b.file, b.name]; }))],
       ["bgEvery", "تبديل الصورة كل", [[10, "١٠ دقائق"], [30, "٣٠ دقيقة"], [60, "ساعة"], [1440, "يوم"]]],
-      ["panel", "البطاقات", [["light", "شفافة"], ["normal", "عادية"], ["dark", "غامقة"]]],
+      ["accent", "اللون المميز", ACCENTS.map(function (a) { return [a[0], a[1]]; })],
+      ["cards", "شكل البطاقات", [["glass", "زجاجي ضبابي"], ["light", "فاتح"], ["clear", "شفاف"], ["normal", "عادي"], ["dark", "غامق"]]],
       ["clock24", "نظام الساعة", [[false, "١٢ ساعة"], [true, "٢٤ ساعة"]]],
       ["digits", "الأرقام", [["ar", "عربية ١٢٣"], ["en", "إنجليزية 123"]]]
     ]],
@@ -77,7 +83,7 @@
     S[k] = opts[(i + dir + opts.length) % opts.length][0];
     el.querySelector("b").textContent = valLabel(r);
     persist(); changed = true;
-    if (k === "fontScale") applyLook();
+    if (k === "fontScale" || k === "accent" || k === "cards") applyLook();
   }
   function act(el) {
     var a = el.getAttribute("data-act");
@@ -196,7 +202,12 @@
   function applyLook() {
     var b = document.body, r = document.documentElement.style;
     r.setProperty("--f", S.fontScale);
-    r.setProperty("--panel", S.panel === "light" ? "rgba(10,12,22,.32)" : S.panel === "dark" ? "rgba(6,8,14,.78)" : "rgba(10,12,22,.52)");
+    var ac = ACCENTS.filter(function (a) { return a[0] === S.accent; })[0] || ACCENTS[0];
+    r.setProperty("--gold", ac[2]); r.setProperty("--acc-soft", rgba(ac[2], .2)); r.setProperty("--acc-focus", rgba(ac[2], .92)); r.setProperty("--on-acc", ac[3]);
+    var P = { glass: "rgba(18,22,34,.34)", light: "rgba(255,255,255,.78)", clear: "rgba(10,12,22,.26)", normal: "rgba(10,12,22,.52)", dark: "rgba(6,8,14,.8)" };
+    r.setProperty("--panel", P[S.cards] || P.normal);
+    b.classList.toggle("glass", S.cards === "glass" || S.cards === "light");
+    b.classList.toggle("theme-light", S.cards === "light");
     [["showClock", "no-clock"], ["showDhikr", "no-dhikr"], ["showPrayer", "no-prayer"], ["showMatch", "no-match"], ["showLast", "no-last"],
       ["showWeather", "no-weather"], ["showNews", "no-news"]].forEach(function (p) { b.classList.toggle(p[1], !S[p[0]]); });
     b.classList.toggle("no-left", !S.showDhikr && !S.showPrayer);

@@ -16,10 +16,10 @@
 
 ## ٤. ركّب
 ```bash
-unzip tvscreen-tizen-unsigned.zip -d tvscreen
+unzip itv-tizen-unsigned.zip -d tvscreen
 tizen package -t wgt -s اسم_الشهادة -- tvscreen
-tizen install -n TvScreen.wgt -t اسم_الجهاز_من_sdb_devices -- tvscreen
+tizen install -n Itv.wgt -t اسم_الجهاز_من_sdb_devices -- tvscreen
 ```
 الملف المضغوط تلقاه في صفحة Releases في المستودع (آخر نسخة).
 
-بعد التركيب يظهر "شاشة البيت" في التطبيقات. حرّكه لأول الشريط عشان تفتحه بضغطة.
+بعد التركيب يظهر "Itv" في التطبيقات. حرّكه لأول الشريط عشان تفتحه بضغطة.

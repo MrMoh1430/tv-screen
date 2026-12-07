@@ -1,4 +1,4 @@
-package com.mrmoh.tvscreen;
+package com.mrmoh.itv;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -28,7 +28,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 
-/** شاشة البيت لأندرويد TV: الواجهة كلها صفحة ويب، وهذا الجسر يعطيها قائمة التطبيقات ويشغّلها. */
+/** Itv لأندرويد TV: الواجهة كلها صفحة ويب، وهذا الجسر يعطيها قائمة التطبيقات ويشغّلها. */
 public class MainActivity extends Activity {
   private WebView web;
   private final HashMap<String, String> iconCache = new HashMap<>();

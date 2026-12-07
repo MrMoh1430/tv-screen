@@ -1,10 +1,10 @@
 {
-  "id": "com.mrmoh.tvscreen",
+  "id": "com.mrmoh.itv",
   "version": "0.1.0",
   "vendor": "MrMoh1430",
   "type": "web",
   "main": "index.html",
-  "title": "شاشة البيت",
+  "title": "Itv",
   "icon": "icon-80.png",
   "largeIcon": "icon-130.png",
   "bgColor": "#0b1430",

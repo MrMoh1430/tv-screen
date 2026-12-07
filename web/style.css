@@ -9,7 +9,7 @@ LAYOUT: لوح 1920×1080 يتكيّف مع أي شاشة؛ يسار أذكار 
   --s1:#0b1430;--s2:#26315a;--s3:#c98a5a;--orb:#fff3d6;
   --d1:#7a4e33;--d2:#5a3826;--d3:#3a2418;
   --panel:rgba(10,12,22,.52);--line:rgba(255,255,255,.12);
-  --ink:#fbf7f0;--mute:rgba(251,247,240,.62);--gold:#f2c46d;--blue:#1f6fe0;
+  --ink:#fbf7f0;--mute:rgba(251,247,240,.62);--gold:#f2c46d;--acc-soft:rgba(242,196,109,.18);--acc-focus:rgba(242,196,109,.92);--on-acc:#1a1205;--blue:#1f6fe0;
   color-scheme:dark;
 }
 *{box-sizing:border-box;min-width:0;margin:0;padding:0}
@@ -30,7 +30,7 @@ body{color:var(--ink);font:400 calc(26px*var(--f,1))/1.5 "Readex Pro",Tahoma,"Se
 h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .muted{color:var(--mute);font-size:calc(22px*var(--f,1))}
 .pill:empty{display:none}
-.pill{font-size:calc(20px*var(--f,1));padding:4px 14px;border-radius:99px;background:rgba(242,196,109,.16);color:var(--gold);white-space:nowrap}
+.pill{font-size:calc(20px*var(--f,1));padding:4px 14px;border-radius:99px;background:var(--acc-soft);color:var(--gold);white-space:nowrap}
 .pill.blue{background:rgba(31,111,224,.28);color:#cfe0ff}
 
 /* الأذكار */
@@ -44,7 +44,7 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 /* الصلاة */
 .prayers ul{list-style:none;display:grid;gap:4px}
 .prayers li{display:flex;justify-content:space-between;padding:4px 16px;border-radius:14px;font-size:calc(26px*var(--f,1))}
-.prayers li.next{background:rgba(242,196,109,.18);color:var(--gold);font-weight:600}
+.prayers li.next{background:var(--acc-soft);color:var(--gold);font-weight:600}
 .prayers li.past{color:var(--mute)}
 .next-prayer{display:flex;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:calc(24px*var(--f,1))}
 .next-prayer b{font-weight:600;color:var(--gold);direction:ltr}
@@ -95,7 +95,7 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .topbar{position:absolute;top:26px;right:64px;display:flex;gap:14px;direction:rtl}
 .tb{font:inherit;font-size:calc(22px*var(--f,1));color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:8px 22px;cursor:pointer}
 .focusable{outline:none;transition:transform .15s,background .15s}
-.focusable:focus{background:rgba(242,196,109,.9);color:#1a1205;transform:scale(1.06)}
+.focusable:focus{background:var(--acc-focus);color:var(--on-acc);transform:scale(1.06)}
 
 /* صف التطبيقات (أندرويد) */
 .has-apps #stage{padding-bottom:230px}
@@ -105,7 +105,7 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .app img{max-width:120px;max-height:64px;object-fit:contain}
 .app span{font-size:calc(20px*var(--f,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 .app .star{position:absolute;top:8px;left:12px;color:var(--gold);font-style:normal}
-.app:focus .star{color:#1a1205}
+.app:focus .star{color:var(--on-acc)}
 
 /* شاشة الإعدادات وكل التطبيقات */
 .overlay{position:absolute;top:0;bottom:0;right:0;width:820px;background:rgba(8,10,20,.97);direction:rtl;padding:48px 48px 24px;display:flex;flex-direction:column;z-index:5}
@@ -117,7 +117,7 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .panel-body h3{font-size:calc(20px*var(--f,1));color:var(--mute);font-weight:400;margin:22px 0 8px}
 .row{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-radius:16px;font-size:calc(26px*var(--f,1));cursor:pointer}
 .row .val{color:var(--gold);white-space:nowrap}
-.row:focus .val{color:#1a1205}
+.row:focus .val{color:var(--on-acc)}
 .row:focus{transform:none}
 .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:22px;overflow-y:auto;padding:8px}
 .grid .app{flex:none;width:auto}
@@ -154,3 +154,19 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .dates>*+*{margin-right:22px}
 .last>*+*,.last-row>*+*{margin-right:18px}
 @supports (inset:0){.col>*+*,.topbar>*+*,.apps-row>*+*,.dots i+i,.w-now>*+*,.dates>*+*,.last>*+*,.last-row>*+*{margin:0}.col{gap:28px}}
+
+/* أنماط البطاقات */
+.glass .card,.glass .tb,.glass .app,.glass .sample{-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5)}
+.glass .card,.glass .tb,.glass .app{box-shadow:0 10px 40px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.14)}
+.theme-light{--ink:#14171f;--mute:rgba(20,23,31,.62);--line:rgba(0,0,0,.08)}
+.theme-light .clock,.theme-light .photo-cap{color:#fff}
+.theme-light .clock .dates{color:#fff}
+.theme-light .match{background:linear-gradient(160deg,rgba(255,255,255,.82),rgba(235,242,255,.78));border-color:rgba(255,255,255,.6)}
+.theme-light .badge{background:rgba(0,0,0,.06);border-color:rgba(0,0,0,.08)}
+.theme-light .badge.fav{background:var(--blue);color:#fff}
+.theme-light .overlay{background:rgba(246,247,250,.97)}
+.theme-light .last-row .score{background:rgba(0,0,0,.06)}
+.theme-light .w-icon svg path[fill="#e8ecf4"],.theme-light .w-days svg path[fill="#e8ecf4"]{fill:#c9d2e2}
+.theme-light .time small{color:rgba(255,255,255,.75)}
+.theme-light .pill.blue{color:#1f4fa0;background:rgba(31,111,224,.14)}
+.theme-light .clock{text-shadow:0 2px 24px rgba(0,0,0,.45)}

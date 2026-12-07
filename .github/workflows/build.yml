@@ -24,11 +24,11 @@ jobs:
           gradle-version: "8.11.1"
       - name: بناء تطبيق أندرويد
         working-directory: tv/android
-        run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../../dist/tvscreen-android.apk
+        run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../../dist/itv-android.apk
       - name: نشر آخر نسخة
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest -y --cleanup-tag || true
-          gh release create latest dist/tvscreen-webos.ipk dist/tvscreen-tizen-unsigned.zip dist/tvscreen-android.apk \
+          gh release create latest dist/itv-webos.ipk dist/itv-tizen-unsigned.zip dist/itv-android.apk \
             --title "آخر نسخة" --notes "تُبنى تلقائيًا من main" --latest

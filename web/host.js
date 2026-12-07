@@ -17,7 +17,7 @@
 
   // سامسونج Tizen
   if (window.tizen && tizen.application) {
-    var SKIP = /widget|service|org\.tizen|com\.samsung\.tv\.(store|csfs)|MrMohTvScr/i;
+    var SKIP = /widget|service|org\.tizen|com\.samsung\.tv\.(store|csfs)|MrMohItvTv/i;
     window.TVHOST = {
       name: "tizen",
       apps: function (cb) {
@@ -48,7 +48,7 @@
       apps: function (cb) {
         call("luna://com.webos.applicationManager/listLaunchPoints", {}, function (r) {
           var lp = (r && r.launchPoints) || [];
-          cb(lp.filter(function (a) { return a.title && a.id !== "com.mrmoh.tvscreen" && a.id.indexOf("com.webos.app.inputcommon") < 0; })
+          cb(lp.filter(function (a) { return a.title && a.id !== "com.mrmoh.itv" && a.id.indexOf("com.webos.app.inputcommon") < 0; })
             .map(function (a) { return { pkg: a.id, label: a.title, icon: iconUrl(a.largeIcon || a.icon), params: a.params }; })
             .sort(function (x, y) { return x.label.localeCompare(y.label); }));
         });
