@@ -1,25 +1,17 @@
-# تركيب الشاشة على سامسونج QLED 65 (Tizen)
+# تركيب Itv على سامسونج (Tizen)
 
-تحتاج: كمبيوتر على نفس شبكة التلفزيون، وحساب سامسونج مجاني.
+الطريقة الأسهل: برنامج **Apps2Samsung** المجاني (ويندوز وماك ولينكس). يوقّع التطبيق ويثبّته بدون Tizen Studio.
 
-## ١. جهّز الكمبيوتر
-1. نزّل **Tizen Studio** من developer.tizen.org وركّبه.
-2. من **Package Manager** ركّب: **Samsung TV Extensions** و**Samsung Certificate Extension**.
+## ١. التلفزيون
+1. افتح **Apps** واضغط بالريموت **1 2 3 4 5**.
+2. شغّل **Developer mode**، واكتب IP الكمبيوتر، ثم OK.
+3. افصل التلفزيون من الكهرباء ٣٠ ثانية ورجّعه.
 
-## ٢. جهّز التلفزيون
-1. افتح **Apps** في التلفزيون، واضغط بالريموت **1 2 3 4 5**.
-2. شغّل **Developer mode**، واكتب IP الكمبيوتر، ثم أعد تشغيل التلفزيون (افصله من الكهرباء ٣٠ ثانية).
+## ٢. الكمبيوتر
+1. نزّل Apps2Samsung من [صفحة إصداراته](https://github.com/Apps2Samsung/Apps2Samsung/releases/latest) وشغّله.
+2. نزّل `itv-tizen.wgt` من [آخر نسخة من Itv](https://github.com/MrMoh1430/tv-screen/releases/latest).
+3. في Apps2Samsung: اختر تلفزيونك ← **Custom WGT File** ← اختر `itv-tizen.wgt` ← **Install**. إذا طلب تسجيل دخول سامسونج، سجّل داخل البرنامج.
 
-## ٣. اربط ووقّع
-1. في Tizen Studio افتح **Device Manager** ← Remote Device Manager ← أضف IP التلفزيون واتصل.
-2. افتح **Certificate Manager** ← أنشئ شهادة جديدة من نوع **Samsung** ← **TV** ← سجّل دخول بحساب سامسونج. الأداة تضيف رقم التلفزيون (DUID) تلقائيًا لأنه متصل.
+بعد التركيب تلقى Itv في التطبيقات. حرّكه لأول الشريط عشان تفتحه بضغطة.
 
-## ٤. ركّب
-```bash
-unzip itv-tizen-unsigned.zip -d tvscreen
-tizen package -t wgt -s اسم_الشهادة -- tvscreen
-tizen install -n Itv.wgt -t اسم_الجهاز_من_sdb_devices -- tvscreen
-```
-الملف المضغوط تلقاه في صفحة Releases في المستودع (آخر نسخة).
-
-بعد التركيب يظهر "Itv" في التطبيقات. حرّكه لأول الشريط عشان تفتحه بضغطة.
+للتحديث: نفس الخطوة ٣ بالملف الجديد. إعداداتك تبقى.

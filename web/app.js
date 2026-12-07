@@ -281,7 +281,7 @@
   // ---------- الساعة والتحجيم ----------
   function tick() {
     var now = new Date(), c = clock12(now);
-    $("time").innerHTML = c.t + "<small>" + c.ap + "</small>";
+    $("time").innerHTML = c.t.replace(":", '<span class="colon">:</span>') + "<small>" + c.ap + "</small>";
     $("greg").textContent = FMT_D.format(now);
     if (state.nextPrayer) $("nextIn").textContent = span(state.nextPrayer.at - now);
     if (state.kick) $("countdown").textContent = state.kick > now ? span(state.kick - now) : "جارية الآن";

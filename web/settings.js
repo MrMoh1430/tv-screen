@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   var D = window.TV_DEFAULTS, K = window.TV_CATALOG;
+  if (!window.BG_LIST || !window.BG_LIST.length) window.BG_LIST = window.BG_FALLBACK || [];
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
 
@@ -38,6 +39,7 @@
       ["bgEvery", "تبديل الصورة كل", [[10, "١٠ دقائق"], [30, "٣٠ دقيقة"], [60, "ساعة"], [1440, "يوم"]]],
       ["accent", "اللون المميز", ACCENTS.map(function (a) { return [a[0], a[1]]; })],
       ["cards", "شكل البطاقات", [["glass", "زجاجي ضبابي"], ["light", "فاتح"], ["clear", "شفاف"], ["normal", "عادي"], ["dark", "غامق"]]],
+      ["motion", "الحركة", [["calm", "حركة هادئة"], ["off", "بدون حركة"]]],
       ["perf", "الأداء", [["auto", "تلقائي"], ["lite", "خفيف وسريع"], ["full", "كل التأثيرات (للأجهزة القوية)"]]],
       ["clock24", "نظام الساعة", [[false, "١٢ ساعة"], [true, "٢٤ ساعة"]]],
       ["digits", "الأرقام", [["ar", "عربية ١٢٣"], ["en", "إنجليزية 123"]]]
@@ -237,6 +239,7 @@
     b.classList.toggle("no-left", !S.showDhikr && !S.showPrayer);
     b.classList.toggle("no-right", !S.showWeather && !S.showNews);
     b.classList.toggle("sky-plain", S.sky === "plain");
+    b.classList.toggle("motion", S.motion !== "off");
     b.classList.toggle("sky-photos", S.sky === "photos" && (window.BG_LIST || []).length > 0);
   }
 

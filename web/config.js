@@ -27,11 +27,13 @@
     ],
     methods: [[4, "أم القرى"], [3, "رابطة العالم الإسلامي"], [8, "منطقة الخليج"], [9, "الكويت"], [10, "قطر"], [16, "دبي"], [5, "الهيئة المصرية"]]
   };
+  // نسخة احتياطية من قائمة الخلفيات، تُستخدم إذا ملف bg/list.js ما وصل
+  window.BG_FALLBACK = [{"file": "bg01.jpg", "name": "جزيرة بادار", "by": "Jakub Hałun", "lic": "CC BY 4.0"}, {"file": "bg02.jpg", "name": "شفق لوفوتين", "by": "Johannes Groll followhansi", "lic": "CC0"}, {"file": "bg03.jpg", "name": "بحيرة جبلية في نيبال", "by": "Vyacheslav Argenberg", "lic": "CC BY 4.0"}, {"file": "bg04.jpg", "name": "خليج ها لونغ", "by": "Jakub Hałun", "lic": "CC BY 4.0"}, {"file": "bg05.jpg", "name": "ميلفورد ساوند", "by": "Krzysztof Golik", "lic": "CC BY-SA 4.0"}, {"file": "bg06.jpg", "name": "وادي رم", "by": "Berthold Werner", "lic": "CC BY-SA 3.0"}, {"file": "bg07.jpg", "name": "بحيرة لويز", "by": "Chensiyuan", "lic": "CC BY-SA 4.0"}, {"file": "bg08.jpg", "name": "شلالات بليتفيتش", "by": "Tesla Delacroix", "lic": "CC BY-SA 4.0"}, {"file": "bg09.jpg", "name": "ماترهورن", "by": "Liridon", "lic": "CC BY-SA 4.0"}, {"file": "bg10.jpg", "name": "جانغجياجيه", "by": "chensiyuan", "lic": "CC BY-SA 4.0"}];
   window.TV_DEFAULTS = {
     // الأقسام
     showClock: true, showDhikr: true, showPrayer: true, showMatch: true, showLast: true, showWeather: true, showNews: true, showApps: true,
     // المظهر
-    fontScale: 1, accent: "gold", cards: "glass", sky: "photos", bgPick: "all", bgEvery: 30, clock24: false, digits: "ar",
+    fontScale: 1, motion: "calm", accent: "gold", cards: "glass", sky: "photos", bgPick: "all", bgEvery: 30, clock24: false, digits: "ar",
     // الصلاة والأذكار
     city: "riyadh", method: 4, dhikrEvery: 15, dhikrMode: "auto",
     // المباريات
@@ -45,6 +47,6 @@
     // وضع التلفزيون الخفيف (يتفعّل تلقائيًا على التلفزيونات)
     perf: "auto"
   };
-  window.TV_VERSION = "1.2.0";
+  window.TV_VERSION = "1.2.1";
   window.TV_CONFIG = { sportsKey: "123", refreshMinutes: { prayer: 360, weather: 30, matches: 15, news: 20 } };
 })();
