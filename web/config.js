@@ -37,7 +37,9 @@
     // الصلاة والأذكار
     city: "riyadh", method: 4, dhikrEvery: 15, dhikrMode: "auto",
     // المباريات
-    team: "Al-Hilal",
+    football: true, team: "Al-Hilal",
+    // رمضان، التعتيم الليلي، الجوال
+    showRamadan: true, ramadanLead: 30, nightDim: "off", dimLevel: 0.55, phoneControl: true,
     // الأخبار
     news: "sa", newsCount: 4,
     // الطقس
@@ -47,6 +49,6 @@
     // وضع التلفزيون الخفيف (يتفعّل تلقائيًا على التلفزيونات)
     perf: "auto"
   };
-  window.TV_VERSION = "1.2.3";
-  window.TV_CONFIG = { sportsKey: "123", refreshMinutes: { prayer: 360, weather: 30, matches: 15, news: 20 } };
+  window.TV_VERSION = "1.3.0";
+  window.TV_CONFIG = { phoneUrl: "https://mrmoh1430.github.io/tv-screen/phone/", relay: "https://ntfy.sh/", sportsKey: "123", refreshMinutes: { prayer: 360, weather: 30, matches: 15, news: 20 } };
 })();

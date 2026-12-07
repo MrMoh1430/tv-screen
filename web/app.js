@@ -54,7 +54,7 @@
     return getJSON("https://api.aladhan.com/v1/timings/" + todayKey() + "?latitude=" + CITY.lat + "&longitude=" + CITY.lon +
       "&method=" + SET.method).then(function (j) {
       var h = j.data.date.hijri;
-      return { timings: j.data.timings, hijri: { day: h.day, month: h.month.ar, year: h.year }, day: todayKey() };
+      return { timings: j.data.timings, hijri: { day: h.day, month: h.month.ar, m: h.month.number, year: h.year }, day: todayKey() };
     });
   }, C.refreshMinutes.prayer);
 
@@ -74,12 +74,12 @@
       if (!t) throw new Error("team"); save("teamId." + TEAM.name, t.idTeam); return t.idTeam;
     });
   }
-  source("next", function () {
+  if (SET.football) source("next", function () {
     return teamId().then(function (id) { return getJSON(SDB + "eventsnext.php?id=" + id); }).then(function (j) {
       if (!j.events || !j.events.length) throw new Error("none"); return j.events[0];
     });
   }, C.refreshMinutes.matches);
-  source("last", function () {
+  if (SET.football) source("last", function () {
     return teamId().then(function (id) { return getJSON(SDB + "eventslast.php?id=" + id); }).then(function (j) {
       if (!j.results || !j.results.length) throw new Error("none"); return j.results[0];
     });
@@ -211,7 +211,7 @@
   }
 
   function render() {
-    renderPrayer(); renderWeather(); renderMatch(); renderNews(); sky();
+    renderPrayer(); renderWeather(); renderMatch(); renderNews(); renderRamadan(); sky();
     var anySample = Object.keys(state.sample).some(function (k) { return state.sample[k]; });
     $("sampleNote").hidden = !anySample;
     if (dSet && adhkarSet().length !== dSet.length) nextDhikr();
@@ -279,11 +279,76 @@
   })();
 
   // ---------- الساعة والتحجيم ----------
+
+  // ---------- رمضان والأعياد ----------
+  // نحوّل التاريخ الهجري للميلادي من Aladhan (أم القرى) ونحفظه، وإذا ما فيه نت نقرّب
+  var HG = load("hg") || {}, hgAsked = {};
+  function hijriToDate(d, m, y) {
+    var key = d + "-" + m + "-" + y;
+    if (HG[key]) { var p = HG[key].split("-"); return new Date(+p[2], +p[1] - 1, +p[0]); }
+    if (!hgAsked[key]) {
+      hgAsked[key] = 1;
+      getJSON("https://api.aladhan.com/v1/hToG/" + pad(d) + "-" + pad(m) + "-" + y + "?calendarMethod=UAQ").then(function (j) {
+        HG[key] = j.data.date || j.data.gregorian.date; save("hg", HG); renderRamadan();
+      }).catch(function () {});
+    }
+    var h = state.prayer.hijri, diff = ((y - h.year) * 12 + (m - h.m)) * 29.53 + (d - h.day);
+    var t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + Math.round(diff)); return t;
+  }
+  function daysTo(dt) { var t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((dt - t) / 864e5); }
+  function dayWord(n) { return n === 1 ? "يوم واحد" : n === 2 ? "يومين" : ar(n) + (n <= 10 ? " أيام" : " يوم"); }
+  function renderRamadan() {
+    var card = $("ramadan"), p = state.prayer;
+    state.iftar = null;
+    if (!SET.showRamadan || !p || !p.hijri || !p.hijri.m) { card.hidden = true; document.body.classList.remove("has-ramadan"); return; }
+    var m = +p.hijri.m, d = +p.hijri.day, y = +p.hijri.year, title = "", big = "", sub = "";
+    if (m === 9) {
+      title = "رمضان مبارك";
+      var eid = daysTo(hijriToDate(1, 10, y)); if (eid > 0) sub = "العيد بعد " + dayWord(eid);
+      state.iftar = true;
+    } else if (m === 10 && d <= 3) { title = "عيد فطر مبارك"; big = "عساكم من عوّاده"; }
+    else if (m === 12 && d >= 10 && d <= 13) { title = "عيد أضحى مبارك"; big = "عساكم من عوّاده"; }
+    else {
+      var ram = daysTo(hijriToDate(1, 9, m < 9 ? y : y + 1)), adha = m === 12 && d < 10 || m < 12 ? daysTo(hijriToDate(10, 12, y)) : 999;
+      if (adha > 0 && adha < ram && adha <= SET.ramadanLead) { title = "باقي على عيد الأضحى"; big = dayWord(adha); }
+      else if (ram > 0 && ram <= SET.ramadanLead) { title = "باقي على رمضان"; big = dayWord(ram); }
+    }
+    document.body.classList.toggle("has-ramadan", !!title);
+    if (!title) { card.hidden = true; return; }
+    card.hidden = false;
+    $("rTitle").textContent = title; $("rSub").textContent = sub; $("rSub").hidden = !sub;
+    if (!state.iftar) { $("rLabel").textContent = ""; $("rBig").textContent = big; }
+    tickRamadan();
+  }
+  // في رمضان: عدّاد الإفطار (من الفجر للمغرب) والسحور (من المغرب للإمساك)
+  function tickRamadan() {
+    if (!state.iftar) return;
+    var t = state.prayer.timings, now = new Date(), fajr = hm(t.Fajr), mag = hm(t.Maghrib), ims = hm(t.Imsak || t.Fajr);
+    if (now >= fajr && now < mag) { $("rLabel").textContent = "باقي على الإفطار"; $("rBig").textContent = span(mag - now); }
+    else { if (now >= mag) ims.setDate(ims.getDate() + 1); $("rLabel").textContent = "باقي على السحور (الإمساك)"; $("rBig").textContent = span(ims - now); }
+  }
+
+  // ---------- التعتيم الليلي ----------
+  var wakeUntil = 0; window.TVDIM = function () { dim(); };
+  addEventListener("keydown", function () { wakeUntil = Date.now() + 120000; dim(); }, true);
+  function dim() {
+    var el = $("dim"), p = state.prayer, on = false;
+    if (SET.nightDim !== "off" && p) {
+      var now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
+      var toM = function (k) { var a = p.timings[k].split(":"); return +a[0] * 60 + parseInt(a[1], 10); };
+      var start = SET.nightDim === "isha" ? toM("Isha") + 60 : +SET.nightDim * 60, end = toM("Fajr");
+      on = start > end ? (mins >= start || mins < end) : (mins >= start && mins < end);
+    }
+    if (Date.now() < wakeUntil) on = false;
+    el.style.opacity = on ? SET.dimLevel : 0;
+  }
+
   function tick() {
     var now = new Date(), c = clock12(now);
     $("time").innerHTML = c.t.replace(":", '<span class="colon">:</span>') + "<small>" + c.ap + "</small>";
     $("greg").textContent = FMT_D.format(now);
     if (state.nextPrayer) $("nextIn").textContent = span(state.nextPrayer.at - now);
+    tickRamadan(); if (now.getSeconds() === 0) dim();
     if (state.kick) $("countdown").textContent = state.kick > now ? span(state.kick - now) : "جارية الآن";
     // يوم جديد: نجيب مواقيت اليوم (مرة كل ١٠ دقائق إذا ما فيه نت)
     if (state.prayer && state.prayer.day && state.prayer.day !== todayKey() && now - (state.prayerTry || 0) > 600000) {
@@ -301,7 +366,7 @@
   $("cityName").textContent = CITY.ar; $("wCity").textContent = CITY.ar;
   $("newsSrc").textContent = TVSET.newsName();
   $("matchTitle").textContent = "مباراة " + TEAM.ar + " القادمة";
-  tick(); setInterval(tick, 1000);
+  tick(); setInterval(tick, 1000); setTimeout(dim, 1500);
   setInterval(function () { renderPrayer(); sky(); }, 60000);
   nextDhikr(); setInterval(nextDhikr, SET.dhikrEvery * 1000);
   setInterval(function () { newsIdx++; renderNews(); }, 9000);

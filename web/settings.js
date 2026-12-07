@@ -2,7 +2,6 @@
 (function () {
   "use strict";
   var D = window.TV_DEFAULTS, K = window.TV_CATALOG;
-  if (!window.BG_LIST || !window.BG_LIST.length) window.BG_LIST = window.BG_FALLBACK || [];
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
 
@@ -19,65 +18,11 @@
     newsName: function () { var n = K.news.filter(function (x) { return x[0] === S.news; })[0] || K.news[0]; return n[1]; }
   };
 
-  // ---------- قائمة الإعدادات ----------
-  var ON = [[true, "ظاهر"], [false, "مخفي"]];
-  // اسم، عربي، اللون، لون النص فوقه
-  var ACCENTS = [["gold", "ذهبي", "#f2c46d", "#1a1205"], ["blue", "أزرق", "#5aa2ff", "#04142e"], ["mint", "نعناعي", "#5fe0b0", "#04231a"],
-    ["rose", "وردي", "#ff8fb8", "#2e0616"], ["violet", "بنفسجي", "#b79bff", "#160c33"], ["orange", "برتقالي", "#ffa45c", "#2b1200"],
-    ["sand", "رملي", "#e8d3b0", "#231a0c"], ["white", "أبيض", "#ffffff", "#111111"]];
-  function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")"; }
-  var TEXTC = [["auto", "تلقائي", ""], ["white", "أبيض ناصع", "#ffffff"], ["cream", "كريمي", "#fbf2e0"], ["sand", "رملي", "#ecd9b4"],
-    ["sky", "أزرق سماوي", "#d6e8ff"], ["mint", "نعناعي فاتح", "#d4f7e8"], ["accent", "نفس اللون المميز", "acc"]];
-  // كل قسم صفحة خاصة: [المعرف، الاسم، الإعدادات، أزرار إضافية]
-  var SCHEMA = [
-    ["font", "الخط", [
-      ["fontScale", "حجم الخط", [[0.85, "صغير"], [1, "عادي"], [1.15, "كبير"], [1.3, "كبير جدًا"]]],
-      ["textColor", "لون الخط", TEXTC.map(function (c) { return [c[0], c[1]]; }), "", "text"],
-      ["fontWeight", "سماكة الخط", [["normal", "عادي"], ["bold", "عريض"]]],
-      ["textShadow", "ظل الخط", [["off", "بدون"], ["soft", "خفيف"], ["strong", "قوي (أوضح فوق الصور)"]]],
-      ["clockSize", "حجم الساعة", [[0.8, "صغير"], [1, "عادي"], [1.2, "كبير"]]]
-    ]],
-    ["colors", "الألوان", [
-      ["accent", "اللون المميز", ACCENTS.map(function (a) { return [a[0], a[1]]; }), "", "acc"],
-      ["cards", "شكل البطاقات", [["glass", "زجاجي ضبابي"], ["light", "فاتح"], ["clear", "شفاف"], ["normal", "عادي"], ["dark", "غامق"]]]
-    ]],
-    ["bg", "الخلفية", [
-      ["sky", "نوع الخلفية", [["photos", "صور طبيعة"], ["auto", "صحراء تتغير مع الوقت"], ["day", "صحراء نهار"], ["sunset", "صحراء غروب"], ["night", "صحراء ليل"], ["plain", "لون سادة"]]],
-      ["bgPick", "الصورة", [["all", "كل الصور بالتناوب"]].concat((window.BG_LIST || []).map(function (b) { return [b.file, b.name]; }))],
-      ["bgEvery", "تبديل الصورة كل", [[10, "١٠ دقائق"], [30, "٣٠ دقيقة"], [60, "ساعة"], [1440, "يوم"]]]
-    ]],
-    ["sections", "الأقسام", [
-      ["showClock", "الساعة والتاريخ", ON], ["showDhikr", "الأذكار", ON], ["showPrayer", "مواقيت الصلاة", ON],
-      ["showMatch", "المباراة القادمة", ON], ["showLast", "آخر نتيجة", ON], ["showWeather", "الطقس", ON], ["showNews", "الأخبار", ON]
-    ]],
-    ["clock", "الساعة والأرقام", [
-      ["clock24", "نظام الساعة", [[false, "١٢ ساعة"], [true, "٢٤ ساعة"]]],
-      ["digits", "الأرقام", [["ar", "عربية ١٢٣"], ["en", "إنجليزية 123"]]]
-    ]],
-    ["prayer", "الصلاة والأذكار", [
-      ["city", "المدينة", K.cities.map(function (c) { return [c[0], c[1]]; })],
-      ["method", "طريقة الحساب", K.methods],
-      ["dhikrMode", "الأذكار المعروضة", [["auto", "صباح ومساء حسب الوقت"], ["general", "أذكار عامة فقط"]]],
-      ["dhikrEvery", "تبديل الذكر كل", [[10, "١٠ ثوانٍ"], [15, "١٥ ثانية"], [30, "٣٠ ثانية"], [60, "دقيقة"]]]
-    ]],
-    ["match", "المباريات", [["team", "فريقك", K.teams.map(function (t) { return [t[0], t[1]]; })]]],
-    ["news", "الأخبار", [
-      ["news", "المصدر", K.news.map(function (n) { return [n[0], n[1]]; })],
-      ["newsCount", "عدد الأخبار", [[3, "٣"], [4, "٤"], [5, "٥"]]]
-    ]],
-    ["weather", "الطقس", [["weatherDays", "أيام التوقعات", [[3, "٣ أيام"], [5, "٥ أيام"]]]]],
-    ["apps", "التطبيقات", [
-      ["showApps", "صف التطبيقات", ON],
-      ["showSystemApps", "تطبيقات النظام", [[false, "مخفية"], [true, "ظاهرة"]]]
-    ], [["pickFav", "اختيار التطبيقات المفضلة"], ["pickHide", "إخفاء تطبيقات من القائمة"]]],
-    ["perf", "الحركة والأداء", [
-      ["motion", "الحركة", [["calm", "حركة هادئة"], ["off", "بدون حركة"]]],
-      ["perf", "الأداء", [["auto", "تلقائي"], ["lite", "خفيف وسريع"], ["full", "كل التأثيرات (للأجهزة القوية)"]]]
-    ]]
-  ];
+  // ---------- قائمة الإعدادات (من schema.js، نفسها اللي يستخدمها الجوال) ----------
+  var SC = window.TV_SCHEMA, ACCENTS = SC.ACCENTS, TEXTC = SC.TEXTC, SCHEMA = SC.SCHEMA, rgba = SC.rgba;
   var H = window.TVHOST, hasApps = !!H;
   var changed = false, page = null; // page = null يعني قائمة الأقسام
-  var LOOK = { fontScale: 1, accent: 1, cards: 1, textColor: 1, fontWeight: 1, textShadow: 1, clockSize: 1, motion: 1 };
+  var LOOK = { nightDim: 1, dimLevel: 1, fontScale: 1, accent: 1, cards: 1, textColor: 1, fontWeight: 1, textShadow: 1, clockSize: 1, motion: 1 };
 
   function valLabel(row) {
     var v = S[row[0]], o = row[2].filter(function (x) { return x[0] === v; })[0];
@@ -101,6 +46,7 @@
       ' <small class="muted">Itv ' + (window.TV_VERSION || "") + '</small></h2><span class="muted">' +
       (g ? "يمين ويسار للتغيير، رجوع للأقسام" : "اختر القسم واضغط OK") + '</span></div><div class="panel-body">';
     if (g) {
+      if (page === "phone") h += phoneBox();
       if (page === "font") h += '<div class="preview" id="fontPreview"><span class="pt">١٠:٣٠</span><span>هذا شكل الخط على الشاشة</span></div>';
       h += g[2].map(rowHtml).join("");
       (g[3] || []).forEach(function (a) { h += btn(a[0], a[1]); });
@@ -123,6 +69,7 @@
     S[k] = opts[(i + dir + opts.length) % opts.length][0];
     persist(); changed = true;
     if (LOOK[k]) applyLook();
+    if (k === "phoneControl") { buildPanel(); focusEl($("settings").querySelector('[data-k="phoneControl"]')); pollPhone(); return; }
     el.querySelector(".val").innerHTML = swatch(r) + "‹ <b>" + esc(valLabel(r)) + "</b> ›";
     if (k === "accent" || k === "textColor") Array.prototype.forEach.call($("settings").querySelectorAll("[data-k]"), function (e) {
       var rr = rowOf(e.getAttribute("data-k")); if (rr[4]) e.querySelector(".val").innerHTML = swatch(rr) + "‹ <b>" + esc(valLabel(rr)) + "</b> ›";
@@ -137,6 +84,7 @@
     if (a === "reset") { localStorage.removeItem("tv.settings"); location.reload(); return; }
     if (a === "pickFav") return openApps("fav");
     if (a === "pickHide") return openApps("hide");
+    if (a === "newCode") { phoneId(true); phoneSince = 0; return buildPanel(); }
   }
   function subBack() { var c = page; page = null; buildPanel(c); }
 
@@ -288,6 +236,8 @@
       ["showWeather", "no-weather"], ["showNews", "no-news"]].forEach(function (p) { b.classList.toggle(p[1], !S[p[0]]); });
     b.classList.toggle("no-left", !S.showDhikr && !S.showPrayer);
     b.classList.toggle("no-right", !S.showWeather && !S.showNews);
+    b.classList.toggle("no-football", !S.football);
+    if (window.TVDIM) window.TVDIM();
     b.classList.toggle("sky-plain", S.sky === "plain");
     b.classList.toggle("motion", S.motion !== "off");
     b.classList.toggle("sky-photos", S.sky === "photos" && (window.BG_LIST || []).length > 0);
@@ -320,8 +270,74 @@
     if (pool.length > 1) setInterval(function () { i = (i + 1) % pool.length; show(); }, S.bgEvery * 60000);
   }
 
+  // ---------- التحكم من الجوال ----------
+  // الجوال يرسل التغييرات لقناة خاصة على ntfy.sh (رمز عشوائي لكل تلفزيون)، والتلفزيون يقرأها كل شوي
+  var C = window.TV_CONFIG || {}, phoneSince = 0, phoneTimer = null, reloadT = null;
+  function phoneId(fresh) {
+    var id = localStorage.getItem("tv.phoneId");
+    if (!id || fresh) {
+      id = ""; var ch = "abcdefghjkmnpqrstuvwxyz23456789";
+      for (var i = 0; i < 12; i++) id += ch.charAt(Math.floor(Math.random() * ch.length));
+      try { localStorage.setItem("tv.phoneId", id); localStorage.removeItem("tv.phoneLast"); } catch (e) {}
+    }
+    return id;
+  }
+  function phoneUrl() { return C.phoneUrl + "#" + phoneId(); }
+  function phoneBox() {
+    if (!S.phoneControl) return '<div class="preview phone"><span>شغّل الخيار تحت عشان يطلع لك الرمز</span></div>';
+    var svg = "";
+    try { var q = qrcode(0, "M"); q.addData(phoneUrl()); q.make(); svg = q.createSvgTag(7, 3); } catch (e) {}
+    publishState();
+    return '<div class="preview phone"><div class="qr">' + svg + '</div><div><b>امسح الرمز بكاميرا جوالك</b>' +
+      '<p>وتطلع لك كل الإعدادات على الجوال. أي تغيير يوصل التلفزيون خلال ثواني.</p><p class="muted">الرمز: <span class="code">' + phoneId() + "</span></p></div></div>";
+  }
+  function postTo(topic, body) {
+    try { fetch(C.relay + topic, { method: "POST", body: JSON.stringify(body) }).catch(function () {}); } catch (e) {}
+  }
+  function publishState() {
+    var o = {}; Object.keys(D).forEach(function (k) { if (k !== "favApps" && k !== "hiddenApps") o[k] = S[k]; });
+    postTo("itv-" + phoneId() + "-s", { v: window.TV_VERSION, s: o, apps: hasApps });
+  }
+  function validValue(k, v) {
+    var r = rowOf(k); if (!r) return undefined;
+    for (var i = 0; i < r[2].length; i++) if (String(r[2][i][0]) === String(v)) return r[2][i][0];
+    return undefined;
+  }
+  function applyRemote(msg) {
+    var m; try { m = JSON.parse(msg); } catch (e) { return false; }
+    if (m.reset) { localStorage.removeItem("tv.settings"); location.reload(); return false; }
+    var look = true, any = false;
+    Object.keys(m.set || {}).forEach(function (k) {
+      var v = validValue(k, m.set[k]); if (v === undefined || k === "phoneControl") return;
+      S[k] = v; any = true; if (!LOOK[k]) look = false;
+    });
+    if (!any) return false;
+    persist(); applyLook(); publishState();
+    if (layer === "settings") { changed = true; if (page !== "phone") buildPanel(); }
+    else if (!look) { clearTimeout(reloadT); reloadT = setTimeout(function () { location.reload(); }, 1500); }
+    return true;
+  }
+  function pollPhone() {
+    clearTimeout(phoneTimer);
+    if (!S.phoneControl) return;
+    var last = localStorage.getItem("tv.phoneLast");
+    var since = last || phoneSince || Math.floor(Date.now() / 1000);
+    if (!phoneSince) phoneSince = since;
+    fetch(C.relay + "itv-" + phoneId() + "/json?poll=1&since=" + since).then(function (r) { return r.text(); }).then(function (t) {
+      t.split("\n").forEach(function (line) {
+        if (!line) return; var e; try { e = JSON.parse(line); } catch (x) { return; }
+        if (e.event !== "message") return;
+        try { localStorage.setItem("tv.phoneLast", e.id); } catch (x) {}
+        applyRemote(e.message);
+      });
+    }).catch(function () {}).then(function () {
+      phoneTimer = setTimeout(pollPhone, layer === "settings" && page === "phone" ? 5000 : 15000);
+    });
+  }
+
   window.TVUI = { init: function () {
     applyLook(); buildTopbar(); buildAppsRow(); startPhotos();
+    if (window.fetch) setTimeout(pollPhone, 3000);
     if (location.hash === "#settings") setTimeout(function () { openSettings(); }, 50);
   } };
 })();

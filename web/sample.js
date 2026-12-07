@@ -4,8 +4,8 @@
   function iso(ms) { return new Date(ms).toISOString().slice(0, 19); }
   window.SAMPLE = {
     prayer: {
-      timings: { Fajr: "05:01", Sunrise: "06:25", Dhuhr: "11:45", Asr: "14:45", Maghrib: "17:05", Isha: "18:35" },
-      hijri: { day: "27", month: "جمادى الآخرة", year: "1448" }
+      timings: { Imsak: "04:51", Fajr: "05:01", Sunrise: "06:25", Dhuhr: "11:45", Asr: "14:45", Maghrib: "17:05", Isha: "18:35" },
+      hijri: { day: "27", month: "جمادى الآخرة", m: 6, year: "1448" }
     },
     weather: {
       current: { temperature_2m: 22, weather_code: 1, relative_humidity_2m: 28, wind_speed_10m: 12 },

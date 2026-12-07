@@ -53,6 +53,9 @@
       <div id="time" class="time"></div>
       <div class="dates"><span id="hijri"></span><span class="sep"></span><span id="greg"></span></div>
     </div>
+    <article class="card ramadan" id="ramadan" hidden>
+      <h2 id="rTitle"></h2><span id="rLabel"></span><b id="rBig"></b><span id="rSub" class="muted"></span>
+    </article>
     <article class="card match">
       <header><h2 id="matchTitle">المباراة القادمة</h2><span id="league" class="pill blue"></span></header>
       <div class="teams">
@@ -86,11 +89,14 @@
   <section id="allApps" class="overlay wide" hidden></section>
   <div id="sampleNote" class="sample" hidden>بعض البيانات تجريبية لأن الاتصال غير متاح</div>
 </main>
+<div id="dim"></div>
 
 <script src="config.js"></script>
 <script src="bg/list.js"></script>
 <script src="adhkar.js"></script>
 <script src="sample.js"></script>
+<script src="schema.js"></script>
+<script src="lib/qrcode.js"></script>
 <script src="host.js"></script>
 <script src="settings.js"></script>
 <script src="app.js"></script>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1222">
+<title>Itv من الجوال</title>
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+<header class="top">
+  <div><h1>Itv</h1><p id="status" class="muted">جاري الاتصال بالشاشة…</p></div>
+  <span id="ver" class="pill"></span>
+</header>
+<section id="codeBox" class="card" hidden>
+  <h2>اكتب رمز الشاشة</h2>
+  <p class="muted">تلقاه في التلفزيون: الإعدادات ← التحكم من الجوال</p>
+  <form id="codeForm"><input id="codeIn" dir="ltr" autocomplete="off" autocapitalize="off" placeholder="abcd2345wxyz"><button>اتصال</button></form>
+</section>
+<main id="list"></main>
+<div id="toast" hidden></div>
+<script src="../web/config.js"></script>
+<script src="../web/bg/list.js"></script>
+<script src="../web/schema.js"></script>
+<script src="phone.js"></script>
+</body>
+</html>

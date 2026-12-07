@@ -231,3 +231,32 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .shadow-soft .overlay,.shadow-strong .overlay{text-shadow:none}
 .shadow-soft .preview{text-shadow:0 2px 6px rgba(0,0,0,.45)}
 .shadow-strong .preview{text-shadow:0 2px 4px rgba(0,0,0,.8),0 0 14px rgba(0,0,0,.5)}
+/* رمضان والأعياد: شريط نحيف تحت الساعة */
+.card.ramadan,.lite .card.ramadan{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 18px;padding:12px 28px;border-radius:32px;flex:none;
+  background:linear-gradient(120deg,rgba(70,40,120,.62),rgba(20,16,48,.62));border-color:rgba(242,196,109,.35);font-size:calc(24px*var(--f,1));white-space:nowrap}
+.ramadan[hidden]{display:none}
+.ramadan>*{flex:none}
+.ramadan h2{font-size:calc(26px*var(--f,1))}
+.ramadan #rSub{font-size:calc(22px*var(--f,1))}
+.ramadan b{font-size:calc(32px*var(--f,1));font-weight:600;direction:ltr;line-height:1.2}
+.ramadan span:empty{display:none}
+.ramadan>*+*{margin-right:18px}
+@supports (inset:0){.ramadan>*+*{margin:0}}
+.theme-light .ramadan{background:linear-gradient(120deg,rgba(255,248,232,.88),rgba(240,232,255,.84))}
+.motion .center .ramadan{animation-delay:.04s}
+/* التعتيم الليلي */
+#dim{position:fixed;top:0;right:0;bottom:0;left:0;background:#000;opacity:0;pointer-events:none;transition:opacity 4s ease;z-index:50}
+/* بدون كورة */
+.no-football .match,.no-football .last{display:none}
+.no-football .center{justify-content:center}
+/* رمز QR للجوال */
+.preview.phone{align-items:center;gap:28px}
+.preview.phone .qr{background:#fff;border-radius:14px;padding:6px;line-height:0;flex:none}
+.preview.phone .qr svg{width:240px;height:240px;display:block}
+.preview.phone b{font-size:calc(28px*var(--f,1));color:var(--gold)}
+.preview.phone p{font-size:calc(21px*var(--f,1));margin-top:8px}
+.preview.phone .code{direction:ltr;display:inline-block;letter-spacing:2px;color:var(--ink)}
+/* مع صف التطبيقات وشريط رمضان نصغّر الساعة ونخفي الملعب عشان كل شي يدخل */
+.has-apps.has-ramadan .time{font-size:calc(100px*var(--f,1)*var(--cs,1))}
+.has-apps.has-ramadan .venue{display:none}
+.has-apps.has-ramadan .dates{font-size:calc(26px*var(--f,1))}
