@@ -234,7 +234,7 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 /* رمضان والأعياد: شريط نحيف تحت الساعة */
 .card.ramadan,.lite .card.ramadan{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 18px;padding:12px 28px;border-radius:32px;flex:none;
   background:linear-gradient(120deg,rgba(70,40,120,.62),rgba(20,16,48,.62));border-color:rgba(242,196,109,.35);font-size:calc(24px*var(--f,1));white-space:nowrap}
-.ramadan[hidden]{display:none}
+.card.ramadan[hidden]{display:none!important}
 .ramadan>*{flex:none}
 .ramadan h2{font-size:calc(26px*var(--f,1))}
 .ramadan #rSub{font-size:calc(22px*var(--f,1))}
@@ -260,3 +260,5 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .has-apps.has-ramadan .time{font-size:calc(100px*var(--f,1)*var(--cs,1))}
 .has-apps.has-ramadan .venue{display:none}
 .has-apps.has-ramadan .dates{font-size:calc(26px*var(--f,1))}
+.preview.update b{font-size:calc(34px*var(--f,1));color:var(--gold);direction:ltr;display:inline-block}
+.preview.update p{font-size:calc(21px*var(--f,1));margin-top:6px}

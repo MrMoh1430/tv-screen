@@ -47,6 +47,7 @@
       (g ? "يمين ويسار للتغيير، رجوع للأقسام" : "اختر القسم واضغط OK") + '</span></div><div class="panel-body">';
     if (g) {
       if (page === "phone") h += phoneBox();
+      if (page === "update") h += updateBox();
       if (page === "font") h += '<div class="preview" id="fontPreview"><span class="pt">١٠:٣٠</span><span>هذا شكل الخط على الشاشة</span></div>';
       h += g[2].map(rowHtml).join("");
       (g[3] || []).forEach(function (a) { h += btn(a[0], a[1]); });
@@ -84,6 +85,11 @@
     if (a === "reset") { localStorage.removeItem("tv.settings"); location.reload(); return; }
     if (a === "pickFav") return openApps("fav");
     if (a === "pickHide") return openApps("hide");
+    if (a === "checkUpdate") return checkUpdate(true);
+    if (a === "rollback") {
+      try { localStorage.removeItem("tv.ota"); localStorage.removeItem("tv.otaHtml"); } catch (e) {}
+      S.autoUpdate = false; persist(); location.reload(); return;
+    }
     if (a === "newCode") { phoneId(true); phoneSince = 0; return buildPanel(); }
   }
   function subBack() { var c = page; page = null; buildPanel(c); }
@@ -335,7 +341,40 @@
     });
   }
 
+  // ---------- التحديث من داخل التطبيق ----------
+  // نقرأ رقم آخر نسخة من GitHub، ونشغّل ملفاتها من jsDelivr (boot.js). التطبيق المثبت نفسه ما يتغير، فالرجوع سهل
+  var upMsg = "";
+  function running() { return window.TV_RUNNING || window.TV_VERSION; }
+  function updateBox() {
+    var ota = null; try { ota = JSON.parse(localStorage.getItem("tv.ota")); } catch (e) {}
+    var last = +localStorage.getItem("tv.otaChecked") || 0;
+    return '<div class="preview update"><div><b>Itv ' + esc(running()) + '</b><p>النسخة المثبتة على التلفزيون: ' + esc(window.TV_BUILT || "") +
+      (last ? " · آخر فحص: " + new Date(last).toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" }) : "") +
+      '</p><p id="upMsg" class="muted">' + esc(upMsg || (ota && running() === ota.ver ? "شغال على آخر تحديث نزل من داخل التطبيق" : "يتحقق تلقائيًا كل ٦ ساعات")) + "</p></div></div>";
+  }
+  function say(t) { upMsg = t; var e = $("upMsg"); if (e) e.textContent = t; }
+  function checkUpdate(manual) {
+    if (!window.fetch || !C.repo) return;
+    if (manual) say("جاري التحقق…");
+    fetch("https://raw.githubusercontent.com/" + C.repo + "/main/VERSION?t=" + Date.now()).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
+      var ver = t.trim();
+      try { localStorage.setItem("tv.otaChecked", Date.now()); } catch (e) {}
+      if (!/^\d+\.\d+\.\d+$/.test(ver) || !window.TV_NEWER(ver, running())) { if (manual) say("عندك آخر نسخة ✓"); return; }
+      var base = "https://cdn.jsdelivr.net/gh/" + C.repo + "@v" + ver + "/web/";
+      if (manual) say("فيه نسخة جديدة " + ver + "، جاري التنزيل…");
+      return fetch(base + "index.html").then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (html) {
+        if (html.indexOf("data-files") < 0) throw 0;
+        if (!window.TV_NEWER(ver, window.TV_BUILT)) { localStorage.removeItem("tv.ota"); }
+        else { localStorage.setItem("tv.ota", JSON.stringify({ ver: ver, base: base })); localStorage.setItem("tv.otaHtml", html); }
+        try { sessionStorage.removeItem("tv.otaFailed"); } catch (e) {}
+        say("تم التحديث إلى " + ver + "، يعيد التشغيل…");
+        (function go() { if (layer === "main" || manual) setTimeout(function () { location.reload(); }, manual ? 1500 : 0); else setTimeout(go, 30000); })();
+      });
+    }).catch(function () { if (manual) say("ما قدرت أتحقق، تأكد من النت وجرب بعد شوي"); });
+  }
+
   window.TVUI = { init: function () {
+    if (S.autoUpdate) { setTimeout(checkUpdate, 20000); setInterval(checkUpdate, 6 * 3600000); }
     applyLook(); buildTopbar(); buildAppsRow(); startPhotos();
     if (window.fetch) setTimeout(pollPhone, 3000);
     if (location.hash === "#settings") setTimeout(function () { openSettings(); }, 50);

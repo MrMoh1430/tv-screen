@@ -18,7 +18,7 @@ fi
 # Tizen: نضيف مكتبة سامسونج قبل باقي السكربتات
 cp -r "$ROOT/web/." "$OUT/tizen/"
 cp "$ROOT/tv/tizen/config.xml" "$ROOT/tv/icons/icon-512.png" "$OUT/tizen/"
-sed -i 's#<script src="config.js"></script>#<script src="$WEBAPIS/webapis/webapis.js"></script>\n<script src="config.js"></script>#' "$OUT/tizen/index.html"
+sed -i 's#<script src="boot.js"#<script src="$WEBAPIS/webapis/webapis.js"></script>\n<script src="boot.js"#' "$OUT/tizen/index.html"
 (cd "$OUT/tizen" && zip -qr "$OUT/itv-tizen-unsigned.zip" .)
 cp "$OUT/itv-tizen-unsigned.zip" "$OUT/itv-tizen.wgt" # ملف wgt غير موقّع، Apps2Samsung يوقّعه ويثبّته
 ls -la "$OUT"
