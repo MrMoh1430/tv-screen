@@ -2,3 +2,7 @@ dist/
 tv/android/.gradle/
 tv/android/app/build/
 tv/android/build/
+.tv-setup.json
+downloads/
+build/
+tools/

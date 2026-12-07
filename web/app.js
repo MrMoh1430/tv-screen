@@ -229,8 +229,8 @@
     setTimeout(function () {
       el.textContent = d.t; el.style.fontSize = ""; el.classList.remove("fade");
       // تصغير الخط إذا الذكر أطول من البطاقة
-      var size = parseFloat(getComputedStyle(el).fontSize), box = el.parentNode;
-      while (box.scrollHeight > box.clientHeight + 1 && size > 18) { size -= 2; el.style.fontSize = size + "px"; }
+      var size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollHeight > el.clientHeight + 1 && size > 18) { size -= 2; el.style.fontSize = size + "px"; }
       $("dhikrCount").textContent = d.n > 1 ? ar(d.n) + " مرات" : "";
       $("dhikrTitle").textContent = dSet[0] === A.morning[0] ? "أذكار الصباح" : dSet[0] === A.evening[0] ? "أذكار المساء" : "ذكر";
       $("dhikrDots").innerHTML = dSet.map(function (_, i) { return '<i class="' + (i === dIdx % dSet.length ? "on" : "") + '"></i>'; }).join("");

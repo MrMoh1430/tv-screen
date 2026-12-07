@@ -205,12 +205,13 @@
     var ph = $("photos").querySelectorAll(".ph"), cur = 0;
     var pool = S.bgPick === "all" ? L : L.filter(function (b) { return b.file === S.bgPick; });
     if (!pool.length) pool = L;
-    var i = Math.floor(Date.now() / (S.bgEvery * 60000)) % pool.length; // نفس الصورة لنفس الفترة حتى بعد إعادة التشغيل
+    var i = 0;
     function show() {
       var next = ph[1 - cur], img = new Image();
       img.onload = function () {
         next.style.backgroundImage = "url('bg/" + pool[i].file + "')";
         next.classList.add("on"); ph[cur].classList.remove("on"); cur = 1 - cur;
+        $("photoCap").textContent = pool[i].name + " · " + pool[i].by + " · " + pool[i].lic;
       };
       img.src = "bg/" + pool[i].file;
     }

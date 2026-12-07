@@ -35,7 +35,7 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 
 /* الأذكار */
 .dhikr{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.dhikr-text{flex:1;min-height:0;display:flex;align-items:center;font:400 calc(44px*var(--f,1))/1.8 "Amiri",serif;transition:opacity .8s}
+.dhikr-text{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;font:400 calc(44px*var(--f,1))/1.8 "Amiri",serif;transition:opacity .8s}
 .dhikr-text.fade{opacity:0}
 .dots{display:flex;gap:8px;justify-content:center;margin-top:14px}
 .dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
@@ -142,3 +142,5 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.05) 35%,rgba(0,0,0,.25) 75%,rgba(0,0,0,.5))}
 .sky-photos #sky{display:none}
 @media (prefers-reduced-motion:reduce){.ph{transition:none}}
+.photo-cap{position:absolute;left:24px;bottom:14px;font-size:14px;color:rgba(255,255,255,.55);direction:rtl}
+.has-apps .photo-cap{display:none}
