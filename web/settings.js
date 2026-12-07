@@ -28,7 +28,9 @@
     ]],
     ["المظهر", [
       ["fontScale", "حجم الخط", [[0.85, "صغير"], [1, "عادي"], [1.15, "كبير"], [1.3, "كبير جدًا"]]],
-      ["sky", "الخلفية", [["auto", "تتغير مع الوقت"], ["day", "نهار دائم"], ["sunset", "غروب دائم"], ["night", "ليل دائم"], ["plain", "لون سادة"]]],
+      ["sky", "الخلفية", [["photos", "صور طبيعة"], ["auto", "صحراء تتغير مع الوقت"], ["day", "صحراء نهار"], ["sunset", "صحراء غروب"], ["night", "صحراء ليل"], ["plain", "لون سادة"]]],
+      ["bgPick", "الصورة", [["all", "كل الصور بالتناوب"]].concat((window.BG_LIST || []).map(function (b) { return [b.file, b.name]; }))],
+      ["bgEvery", "تبديل الصورة كل", [[10, "١٠ دقائق"], [30, "٣٠ دقيقة"], [60, "ساعة"], [1440, "يوم"]]],
       ["panel", "البطاقات", [["light", "شفافة"], ["normal", "عادية"], ["dark", "غامقة"]]],
       ["clock24", "نظام الساعة", [[false, "١٢ ساعة"], [true, "٢٤ ساعة"]]],
       ["digits", "الأرقام", [["ar", "عربية ١٢٣"], ["en", "إنجليزية 123"]]]
@@ -192,10 +194,32 @@
     b.classList.toggle("no-left", !S.showDhikr && !S.showPrayer);
     b.classList.toggle("no-right", !S.showWeather && !S.showNews);
     b.classList.toggle("sky-plain", S.sky === "plain");
+    b.classList.toggle("sky-photos", S.sky === "photos" && (window.BG_LIST || []).length > 0);
+  }
+
+  // ---------- خلفيات الصور ----------
+  function startPhotos() {
+    var L = window.BG_LIST || [];
+    if (S.sky !== "photos" || !L.length) return;
+    $("photos").hidden = false;
+    var ph = $("photos").querySelectorAll(".ph"), cur = 0;
+    var pool = S.bgPick === "all" ? L : L.filter(function (b) { return b.file === S.bgPick; });
+    if (!pool.length) pool = L;
+    var i = Math.floor(Date.now() / (S.bgEvery * 60000)) % pool.length; // نفس الصورة لنفس الفترة حتى بعد إعادة التشغيل
+    function show() {
+      var next = ph[1 - cur], img = new Image();
+      img.onload = function () {
+        next.style.backgroundImage = "url('bg/" + pool[i].file + "')";
+        next.classList.add("on"); ph[cur].classList.remove("on"); cur = 1 - cur;
+      };
+      img.src = "bg/" + pool[i].file;
+    }
+    show();
+    if (pool.length > 1) setInterval(function () { i = (i + 1) % pool.length; show(); }, S.bgEvery * 60000);
   }
 
   window.TVUI = { init: function () {
-    applyLook(); buildTopbar(); buildAppsRow();
+    applyLook(); buildTopbar(); buildAppsRow(); startPhotos();
     if (location.hash === "#settings") setTimeout(function () { openSettings(); }, 50);
   } };
 })();

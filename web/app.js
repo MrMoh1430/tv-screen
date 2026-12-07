@@ -261,7 +261,7 @@
     var o = $("orb"), x, y;
     if (ph === "night") { x = 1500; y = 220; } else { f = Math.max(0, Math.min(1, f)); x = 1760 - f * 1600; y = 780 - Math.sin(f * Math.PI) * 730; }
     o.setAttribute("transform", "translate(" + x + " " + y + ")");
-    if (SET.sky !== "auto" && SET.sky !== "plain") { ph = SET.sky; if (ph !== "night") { f = ph === "day" ? 0.45 : 0.92; x = 1760 - f * 1600; y = 780 - Math.sin(f * Math.PI) * 730; } else { x = 1500; y = 220; } o.setAttribute("transform", "translate(" + x + " " + y + ")"); }
+    if (PH[SET.sky]) { ph = SET.sky; if (ph !== "night") { f = ph === "day" ? 0.45 : 0.92; x = 1760 - f * 1600; y = 780 - Math.sin(f * Math.PI) * 730; } else { x = 1500; y = 220; } o.setAttribute("transform", "translate(" + x + " " + y + ")"); }
     if (ph === lastPhase) return; lastPhase = ph;
     var c = PH[ph], r = document.documentElement.style;
     ["--s1", "--s2", "--s3", "--orb", "--d1", "--d2", "--d3"].forEach(function (k, i) { r.setProperty(k, c[i]); });

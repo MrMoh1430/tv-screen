@@ -1,10 +1,16 @@
 # يجمع خلفيات طبيعة عالية الجودة ومرخّصة للاستخدام الحر من Wikimedia Commons
 # يُشغَّل من GitHub Actions (ملف backgrounds.yml) ويحفظ الصور في web/bg مع ملف الحقوق
-import io, json, re, sys, urllib.parse, urllib.request
+import io, json, os, re, sys, urllib.parse, urllib.request
 from PIL import Image
 
 OUT = sys.argv[1]
+os.makedirs(OUT, exist_ok=True)
 UA = {"User-Agent": "tv-screen-background-fetcher/1.0 (open-source TV dashboard)"}
+AR = {"Padar Island": "جزيرة بادار", "Raja Ampat": "راجا أمبات", "Maldives": "المالديف", "AlUla": "العُلا", "Lofoten": "لوفوتين",
+      "Moraine Lake": "بحيرة مورين", "Lake Bled": "بحيرة بليد", "Ha Long Bay": "خليج ها لونغ", "Milford Sound": "ميلفورد ساوند",
+      "Wadi Rum": "وادي رم", "Seychelles": "سيشل", "Hallstatt": "هالشتات", "Lake Louise": "بحيرة لويز", "Plitvice": "بليتفيتش",
+      "Bora Bora": "بورا بورا", "Rub al Khali": "الربع الخالي", "Matterhorn": "ماترهورن", "Dolomites Seceda": "الدولوميت",
+      "Komodo National Park": "كومودو", "Zhangjiajie": "جانغجياجيه"}
 QUERIES = ["Padar Island", "Raja Ampat", "Maldives", "AlUla", "Lofoten", "Moraine Lake", "Lake Bled", "Ha Long Bay",
            "Milford Sound", "Wadi Rum", "Seychelles", "Hallstatt", "Lake Louise", "Plitvice", "Bora Bora", "Rub al Khali",
            "Matterhorn", "Dolomites Seceda", "Komodo National Park", "Zhangjiajie"]
@@ -43,3 +49,7 @@ for q in QUERIES:
                     "license": lic, "source": ii["descriptionurl"]})
     print("ok", q, p["title"], lic)
 json.dump(credits, open(f"{OUT}/credits.json", "w"), ensure_ascii=False, indent=1)
+
+with open(f"{OUT}/list.js", "w") as f:
+    f.write("// تُولَّد تلقائيًا: قائمة الخلفيات\nwindow.BG_LIST = " + json.dumps(
+        [{"file": c["file"], "name": AR.get(c["place"], c["place"])} for c in credits], ensure_ascii=False) + ";\n")
