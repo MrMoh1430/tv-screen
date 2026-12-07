@@ -154,8 +154,8 @@
     if (c <= 77) return ["ثلج", "snow"]; if (c <= 82) return ["زخات مطر", "rain"]; return ["عواصف رعدية", "storm"];
   };
   function icon(kind) {
-    var sun = '<circle cx="32" cy="30" r="12" fill="#f6c453"/>';
-    var cloud = '<path d="M18 46h28a10 10 0 0 0 0-20 14 14 0 0 0-27 3 9 9 0 0 0-1 17z" fill="#e8ecf4"/>';
+    var sun = '<g class="sun"><circle cx="32" cy="30" r="12" fill="#f6c453"/><g stroke="#f6c453" stroke-width="2.5" stroke-linecap="round" opacity=".7"><path d="M32 12v-5M32 53v-5M14 30H9M55 30h-5M19 17l-3-3M48 46l-3-3M19 43l-3 3M48 14l-3 3"/></g></g>';
+    var cloud = '<path class="cloud" d="M18 46h28a10 10 0 0 0 0-20 14 14 0 0 0-27 3 9 9 0 0 0-1 17z" fill="#e8ecf4"/>';
     var drops = '<path d="M24 52l-3 7M34 52l-3 7M44 52l-3 7" stroke="#7fb3ff" stroke-width="3" stroke-linecap="round"/>';
     var g = { sun: sun, part: '<g transform="translate(8 -6)">' + sun + "</g>" + cloud, cloud: cloud, fog: cloud + '<path d="M14 54h36M18 60h28" stroke="#cfd6e2" stroke-width="3" stroke-linecap="round"/>',
       rain: cloud + drops, snow: cloud + '<g fill="#fff"><circle cx="24" cy="56" r="2.5"/><circle cx="34" cy="58" r="2.5"/><circle cx="44" cy="56" r="2.5"/></g>',

@@ -33,7 +33,7 @@
     // الأقسام
     showClock: true, showDhikr: true, showPrayer: true, showMatch: true, showLast: true, showWeather: true, showNews: true, showApps: true,
     // المظهر
-    fontScale: 1, motion: "calm", accent: "gold", cards: "glass", sky: "photos", bgPick: "all", bgEvery: 30, clock24: false, digits: "ar",
+    fontScale: 1, motion: "calm", accent: "gold", cards: "glass", sky: "photos", bgPick: "all", bgEvery: 10, clock24: false, digits: "ar",
     // الصلاة والأذكار
     city: "riyadh", method: 4, dhikrEvery: 15, dhikrMode: "auto",
     // المباريات
@@ -47,6 +47,6 @@
     // وضع التلفزيون الخفيف (يتفعّل تلقائيًا على التلفزيونات)
     perf: "auto"
   };
-  window.TV_VERSION = "1.2.1";
+  window.TV_VERSION = "1.2.2";
   window.TV_CONFIG = { sportsKey: "123", refreshMinutes: { prayer: 360, weather: 30, matches: 15, news: 20 } };
 })();
