@@ -64,7 +64,7 @@
     return o ? o[1] : String(v);
   }
   function buildPanel() {
-    var h = '<div class="panel-head"><h2>الإعدادات</h2><span class="muted">الأسهم للتنقل، يمين ويسار للتغيير، رجوع للحفظ</span></div><div class="panel-body">';
+    var h = '<div class="panel-head"><h2>الإعدادات <small class="muted">Itv ' + (window.TV_VERSION || "") + '</small></h2><span class="muted">الأسهم للتنقل، يمين ويسار للتغيير، رجوع للحفظ</span></div><div class="panel-body">';
     SCHEMA.forEach(function (g) {
       if (g[0] === "_") return;
       h += "<h3>" + g[0] + "</h3>";

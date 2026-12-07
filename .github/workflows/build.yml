@@ -29,6 +29,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          V=$(cat VERSION)
+          FILES="dist/itv-webos.ipk dist/itv-tizen-unsigned.zip dist/itv-android.apk"
           gh release delete latest -y --cleanup-tag || true
-          gh release create latest dist/itv-webos.ipk dist/itv-tizen-unsigned.zip dist/itv-android.apk \
-            --title "آخر نسخة" --notes "تُبنى تلقائيًا من main" --latest
+          gh release create latest $FILES --title "Itv $V (آخر نسخة)" --notes "تُبنى تلقائيًا من main" --latest
+          # نسخة ثابتة باسم الإصدار
+          gh release delete "v$V" -y --cleanup-tag || true
+          gh release create "v$V" $FILES --title "Itv $V" --notes "إصدار Itv $V" --latest=false

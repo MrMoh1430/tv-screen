@@ -45,5 +45,6 @@
     // وضع التلفزيون الخفيف (يتفعّل تلقائيًا على التلفزيونات)
     perf: "auto"
   };
+  window.TV_VERSION = "1.2.0";
   window.TV_CONFIG = { sportsKey: "123", refreshMinutes: { prayer: 360, weather: 30, matches: 15, news: 20 } };
 })();
