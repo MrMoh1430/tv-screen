@@ -49,6 +49,6 @@
     // وضع التلفزيون الخفيف (يتفعّل تلقائيًا على التلفزيونات)
     perf: "auto"
   };
-  window.TV_VERSION = "1.4.0";
+  window.TV_VERSION = "1.4.1";
   window.TV_CONFIG = { repo: "MrMoh1430/tv-screen", phoneUrl: "https://mrmoh1430.github.io/tv-screen/phone/", relay: "https://ntfy.sh/", sportsKey: "123", refreshMinutes: { prayer: 360, weather: 30, matches: 15, news: 20 } };
 })();

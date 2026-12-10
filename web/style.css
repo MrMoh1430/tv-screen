@@ -265,3 +265,11 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .has-apps.has-ramadan .dates{font-size:calc(26px*var(--f,1))}
 .preview.update b{font-size:calc(34px*var(--f,1));color:var(--gold);direction:ltr;display:inline-block}
 .preview.update p{font-size:calc(21px*var(--f,1));margin-top:6px}
+/* مع صف التطبيقات: نصغّر المباراة شوي عشان "آخر نتيجة" ما تدخل تحت التطبيقات */
+.has-apps .center .badge{width:104px;height:104px}
+.has-apps .center .teams{padding:4px 0}
+.has-apps .center .team{gap:8px}
+.has-apps .center .countdown{margin-top:2px}
+.has-apps .season{margin-top:2px}
+.has-apps .center .last{padding-top:14px;padding-bottom:14px}
+.countdown,.time,#nextIn,#rBig{font-variant-numeric:tabular-nums}

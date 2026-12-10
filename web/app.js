@@ -111,7 +111,23 @@
   var LEAGUES = { "Saudi-Arabian Pro League": "دوري روشن", "AFC Champions League Elite": "أبطال آسيا للنخبة",
     "AFC Champions League": "أبطال آسيا", "Saudi King's Cup": "كأس الملك", "King's Cup": "كأس الملك", "Saudi Super Cup": "السوبر السعودي",
     "FIFA Club World Cup": "كأس العالم للأندية" };
-  function teamAr(n) { return TEAMS[n] || n || ""; }
+  // أندية آسيا والخليج (الأسماء تختلف كتابتها، فنقارن بدون شرطات ومسافات)
+  var MORE = { "Al Ain": "العين", "Al Wahda": "الوحدة", "Al Jazira": "الجزيرة", "Sharjah": "الشارقة", "Al Sharjah": "الشارقة",
+    "Shabab Al Ahli": "شباب الأهلي", "Al Wasl": "الوصل", "Al Nasr Dubai": "النصر الإماراتي", "Al Duhail": "الدحيل", "Al Sadd": "السد",
+    "Al Gharafa": "الغرافة", "Al Rayyan": "الريان", "Al Arabi": "العربي", "Al Wakrah": "الوكرة", "Al Shorta": "الشرطة",
+    "Al Zawraa": "الزوراء", "Al Quwa Al Jawiya": "القوة الجوية", "Al Kuwait": "الكويت", "Al Qadsia": "القادسية الكويتي",
+    "Al Seeb": "السيب", "Al Muharraq": "المحرق", "Al Faisaly": "الفيصلي", "Al Wehdat": "الوحدات", "Al Hussein": "الحسين",
+    "Esteghlal": "استقلال طهران", "Persepolis": "برسبوليس", "Tractor": "تراكتور", "Sepahan": "سباهان", "Nasaf": "ناساف",
+    "Pakhtakor": "باختاكور", "Vissel Kobe": "فيسيل كوبي", "Yokohama F Marinos": "يوكوهاما مارينوس", "Kawasaki Frontale": "كاواساكي فرونتال",
+    "Urawa Red Diamonds": "أوراوا", "Urawa Reds": "أوراوا", "Sanfrecce Hiroshima": "سانفريتشي هيروشيما", "Machida Zelvia": "ماتشيدا زيلفيا",
+    "Ulsan HD": "أولسان", "Ulsan Hyundai": "أولسان", "Gangwon": "غانغوون", "FC Seoul": "إف سي سيول", "Pohang Steelers": "بوهانغ ستيلرز",
+    "Jeonbuk Hyundai Motors": "جونبوك", "Buriram United": "بوريرام", "Johor Darul Tazim": "جوهور", "Shanghai Port": "شنغهاي بورت",
+    "Shanghai Shenhua": "شنغهاي شينهوا", "Chengdu Rongcheng": "تشنغدو", "Melbourne City": "ملبورن سيتي", "Al Hilal Omdurman": "الهلال السوداني",
+    "Real Madrid": "ريال مدريد", "Manchester City": "مانشستر سيتي", "Fluminense": "فلومينينسي", "Pachuca": "باتشوكا", "Salzburg": "سالزبورغ" };
+  var NORM = {};
+  function nk(n) { return String(n).toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^(fc|al)/, "").replace(/(fc|sfc|saudi|club)$/, ""); }
+  [TEAMS, MORE].forEach(function (m) { Object.keys(m).forEach(function (k) { if (!NORM[nk(k)]) NORM[nk(k)] = m[k]; }); });
+  function teamAr(n) { return TEAMS[n] || (n && NORM[nk(n)]) || n || ""; }
 
   // ---------- العرض ----------
   var PR = [["Fajr", "الفجر"], ["Sunrise", "الشروق"], ["Dhuhr", "الظهر"], ["Asr", "العصر"], ["Maghrib", "المغرب"], ["Isha", "العشاء"]];
@@ -216,6 +232,15 @@
     var anySample = Object.keys(state.sample).some(function (k) { return state.sample[k]; });
     $("sampleNote").hidden = !anySample;
     if (dSet && adhkarSet().length !== dSet.length) nextDhikr();
+    setTimeout(noOverlap, 300);
+  }
+  // إذا ما كفت المساحة فوق صف التطبيقات نخفي "آخر نتيجة" بدل ما تدخل تحته
+  function noOverlap() {
+    var apps = $("appsRow"), last = document.querySelector(".center .last");
+    if (!apps || !last) return;
+    last.style.visibility = "";
+    if (apps.hidden || !document.body.classList.contains("has-apps")) return;
+    if (last.getBoundingClientRect().bottom > apps.getBoundingClientRect().top - 8) last.style.visibility = "hidden";
   }
 
   // ---------- الأذكار ----------
