@@ -116,6 +116,7 @@
   // ---------- العرض ----------
   var PR = [["Fajr", "الفجر"], ["Sunrise", "الشروق"], ["Dhuhr", "الظهر"], ["Asr", "العصر"], ["Maghrib", "المغرب"], ["Isha", "العشاء"]];
   var FMT_D = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { weekday: "long", day: "numeric", month: "long" });
+  var FMT_M = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { month: "long" });
   var FMT_WD = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { weekday: "short" });
   var FMT_KO = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { weekday: "long", hour: "numeric", minute: "2-digit" });
 
@@ -343,10 +344,51 @@
     el.style.opacity = on ? SET.dimLevel : 0;
   }
 
+  // ---------- المواسم (تقويم الأنواء المتعارف عليه في السعودية والخليج، تواريخ تقريبية) ----------
+  // [شهر، يوم البداية، الموسم، النجم/الطالع داخل الموسم]
+  var SEASONS = [
+    [1, 16, "الشبط", ""], [2, 10, "العقارب", ""], [3, 8, "الحميمين", ""], [4, 3, "الذراعين", ""],
+    [4, 29, "الكنة", "الثريا"], [6, 7, "القيظ", "الثريا"], [6, 20, "القيظ", "التويبع"], [7, 3, "القيظ", "الجوزاء الأولى"],
+    [7, 16, "القيظ", "جمرة القيظ"], [7, 29, "القيظ", "المرزم"], [8, 11, "القيظ", "الكليبين"],
+    [8, 24, "سهيل", ""], [10, 16, "الوسم", ""], [12, 7, "المربعانية", ""]
+  ];
+  var GMONTHS = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"];
+  function season(now) {
+    var t = new Date(now.getFullYear(), now.getMonth(), now.getDate()), y = t.getFullYear();
+    function at(i, yy) { var s = SEASONS[(i + SEASONS.length) % SEASONS.length]; return new Date(yy, s[0] - 1, s[1]); }
+    var i = SEASONS.length - 1, sy = y - 1;
+    for (var k = 0; k < SEASONS.length; k++) if (at(k, y) <= t) { i = k; sy = y; }
+    var name = SEASONS[i][2], a = i, ay = sy;
+    while (SEASONS[(a - 1 + SEASONS.length) % SEASONS.length][2] === name) { a--; if (a < 0) { a += SEASONS.length; ay--; } } // بداية الموسم كاملًا
+    var b = i + 1, by = sy;
+    while (SEASONS[b % SEASONS.length][2] === name) b++;
+    if (b >= SEASONS.length) { b -= SEASONS.length; by++; }
+    var start = at(a, ay), end = at(b, by), day = Math.round((t - start) / 864e5) + 1, len = Math.round((end - start) / 864e5);
+    return { name: name, star: SEASONS[i][3], day: day, len: len };
+  }
+  function renderSeason(now) {
+    var el = $("season");
+    var parts = [];
+    if (SET.gregMonths === "both") parts.push(GMONTHS[now.getMonth()]); // اسم الشهر الثاني في سطر المواسم عشان ما يلتف التاريخ
+    if (SET.seasonNames !== "off") {
+      var s = season(now);
+      parts.push("موسم " + s.name + (s.star && s.star !== s.name ? " (" + s.star + ")" : ""));
+      if (SET.seasonNames === "days") parts.push("اليوم " + ar(s.day) + " من " + ar(s.len));
+    }
+    el.textContent = parts.join(" · "); el.hidden = !parts.length;
+  }
+  function gregText(now) {
+    var txt = FMT_D.format(now), syr = GMONTHS[now.getMonth()];
+    if (SET.gregMonths === "syriac") return txt.replace(FMT_M.format(now), syr);
+    return txt;
+  }
+
+  var lastDay = "";
   function tick() {
     var now = new Date(), c = clock12(now);
     $("time").innerHTML = c.t.replace(":", '<span class="colon">:</span>') + "<small>" + c.ap + "</small>";
-    $("greg").textContent = FMT_D.format(now);
+    $("greg").textContent = gregText(now);
+    if (todayKey(now) !== lastDay) { lastDay = todayKey(now); renderSeason(now); }
     if (state.nextPrayer) $("nextIn").textContent = span(state.nextPrayer.at - now);
     tickRamadan(); if (now.getSeconds() === 0) dim();
     if (state.kick) $("countdown").textContent = state.kick > now ? span(state.kick - now) : "جارية الآن";

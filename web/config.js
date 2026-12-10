@@ -39,7 +39,7 @@
     // المباريات
     football: true, team: "Al-Hilal",
     // رمضان، التعتيم الليلي، الجوال
-    showRamadan: true, ramadanLead: 30, nightDim: "off", dimLevel: 0.55, phoneControl: true, autoUpdate: true,
+    showRamadan: true, seasonNames: "days", gregMonths: "both", ramadanLead: 30, nightDim: "off", dimLevel: 0.55, phoneControl: true, autoUpdate: true,
     // الأخبار
     news: "sa", newsCount: 4,
     // الطقس
@@ -49,6 +49,6 @@
     // وضع التلفزيون الخفيف (يتفعّل تلقائيًا على التلفزيونات)
     perf: "auto"
   };
-  window.TV_VERSION = "1.3.1";
+  window.TV_VERSION = "1.4.0";
   window.TV_CONFIG = { repo: "MrMoh1430/tv-screen", phoneUrl: "https://mrmoh1430.github.io/tv-screen/phone/", relay: "https://ntfy.sh/", sportsKey: "123", refreshMinutes: { prayer: 360, weather: 30, matches: 15, news: 20 } };
 })();

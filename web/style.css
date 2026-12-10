@@ -53,7 +53,10 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .clock{text-align:center;padding:8px 0 4px;text-shadow:0 4px 30px rgba(0,0,0,.35)}
 .time{font-size:calc(168px*var(--f,1)*var(--cs,1));font-weight:300;line-height:1.05;letter-spacing:-2px}
 .time small{font-size:calc(48px*var(--f,1));margin-inline-start:12px;color:var(--mute)}
+.dates>span{white-space:nowrap}
 .dates{font-size:calc(30px*var(--f,1));color:var(--ink);opacity:.9;display:flex;justify-content:center;gap:22px;align-items:center}
+.season{font-size:calc(24px*var(--f,1));color:var(--gold);margin-top:6px;opacity:.95}
+.has-apps.has-ramadan .season{font-size:calc(21px*var(--f,1));margin-top:2px}
 .sep{width:8px;height:8px;border-radius:50%;background:var(--gold)}
 
 /* المباراة */
