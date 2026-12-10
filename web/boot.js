@@ -1,7 +1,7 @@
 // Itv: يشغّل الملفات. إذا فيه تحديث نزل من داخل التطبيق نشغّل النسخة الأحدث من jsDelivr، وإذا فشلت نرجع للنسخة المثبتة
 (function () {
   "use strict";
-  var BUILT = "1.4.1"; // النسخة المثبتة (تتغير مع VERSION)
+  var BUILT = "1.5.0"; // النسخة المثبتة (تتغير مع VERSION)
   var me = document.currentScript || document.querySelector("script[data-files]");
   var FILES = me.getAttribute("data-files").split(/\s+/);
   window.TV_BUILT = BUILT;

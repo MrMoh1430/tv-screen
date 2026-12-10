@@ -53,6 +53,7 @@
       <div id="time" class="time"></div>
       <div class="dates"><span id="hijri"></span><span class="sep"></span><span id="greg"></span></div>
       <div class="season" id="season" hidden></div>
+      <div class="occasion" id="occasion" hidden></div>
     </div>
     <article class="card ramadan" id="ramadan" hidden>
       <h2 id="rTitle"></h2><span id="rLabel"></span><b id="rBig"></b><span id="rSub" class="muted"></span>
@@ -67,7 +68,7 @@
       <div id="venue" class="muted venue"></div>
     </article>
     <article class="card last">
-      <span class="muted">آخر نتيجة</span>
+      <span class="muted" id="lastLabel">آخر نتيجة</span>
       <div id="lastRow" class="last-row"></div>
     </article>
   </section>
@@ -76,7 +77,7 @@
   <section class="col right">
     <article class="card weather">
       <header><h2>الطقس</h2><span class="muted" id="wCity"></span></header>
-      <div class="w-now"><div id="wIcon" class="w-icon"></div><div><div id="wTemp" class="w-temp"></div><div id="wDesc" class="muted"></div></div></div>
+      <div class="w-now"><div id="wIcon" class="w-icon"></div><div><div id="wTemp" class="w-temp"></div><div id="wDesc" class="muted"></div><div id="wWind" class="muted"></div></div></div>
       <div id="wDays" class="w-days"></div>
     </article>
     <article class="card news">
@@ -85,6 +86,7 @@
     </article>
   </section>
 
+  <div id="toast" class="toast" hidden></div>
   <div id="appsRow" class="apps-row" hidden></div>
   <section id="settings" class="overlay" hidden></section>
   <section id="allApps" class="overlay wide" hidden></section>

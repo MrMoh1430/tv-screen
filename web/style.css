@@ -273,3 +273,9 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .has-apps .season{margin-top:2px}
 .has-apps .center .last{padding-top:14px;padding-bottom:14px}
 .countdown,.time,#nextIn,#rBig{font-variant-numeric:tabular-nums}
+.occasion{font-size:calc(22px*var(--f,1));color:var(--ink);opacity:.92;margin-top:4px}
+.has-apps .occasion{margin-top:0}
+#wWind{margin-top:4px}
+#wWind.dusty{color:#f2c46d}
+.toast{position:absolute;top:28px;left:50%;transform:translateX(-50%);z-index:30;padding:14px 34px;border-radius:40px;font-size:calc(30px*var(--f,1));font-weight:600;background:rgba(20,70,170,.92);color:#fff;border:1px solid rgba(160,200,255,.5);box-shadow:0 10px 40px rgba(0,0,0,.35);white-space:nowrap}
+.last-row .score.at{direction:rtl;font-size:calc(28px*var(--f,1))}
