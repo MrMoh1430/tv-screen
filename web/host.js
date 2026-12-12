@@ -14,6 +14,7 @@
       // نسخة التطبيق (APK) القديمة ما فيها هذي الأوامر، حتى لو الواجهة تحدّثت من داخل التطبيق
       native: function (fn) { return typeof window.AndroidTV[fn] === "function"; },
       isHome: function () { try { return window.AndroidTV.isHome(); } catch (e) { return false; } },
+      hasHomeKey: function () { try { return window.AndroidTV.hasHomeKey(); } catch (e) { return false; } },
       homeKey: function () { try { return window.AndroidTV.homeKey(); } catch (e) { return false; } },
       pickHome: function () { try { window.AndroidTV.pickHome(); } catch (e) {} },
       openHomeKey: function () { try { window.AndroidTV.openHomeKey(); } catch (e) { window.AndroidTV.systemSettings(); } },
