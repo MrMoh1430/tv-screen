@@ -4,7 +4,7 @@
   var C = window.TV_CONFIG, SC = window.TV_SCHEMA, D = window.TV_DEFAULTS;
   var $ = function (id) { return document.getElementById(id); };
   var id = (location.hash || "").replace("#", "").trim().toLowerCase();
-  var S = {}, hasApps = true, toastT;
+  var S = {}, hasApps = true, isAndroid = false, toastT;
   Object.keys(D).forEach(function (k) { S[k] = D[k]; });
 
   function toast(t) { var e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, 1800); }
@@ -20,7 +20,7 @@
   function render() {
     var h = "";
     SC.SCHEMA.forEach(function (g) {
-      if (g[0] === "phone" || (g[0] === "apps" && !hasApps)) return;
+      if (g[0] === "phone" || (g[0] === "apps" && !hasApps) || (g[0] === "home" && !isAndroid)) return;
       h += '<details class="card"><summary>' + g[1] + "<small>" + g[2].slice(0, 2).map(label).join(" · ") + "</small></summary>";
       g[2].forEach(function (r) {
         h += '<div class="row"><label for="k_' + r[0] + '">' + r[1] + '</label><select id="k_' + r[0] + '" data-k="' + r[0] + '">' +
@@ -49,7 +49,7 @@
       if (!last) { $("status").textContent = "متصل. ما وصلتني إعدادات الشاشة، افتح صفحة الجوال في التلفزيون مرة"; return; }
       var m = JSON.parse(last.message);
       Object.keys(m.s || {}).forEach(function (k) { S[k] = m.s[k]; });
-      hasApps = !!m.apps; $("ver").textContent = "Itv " + (m.v || "");
+      hasApps = !!m.apps; isAndroid = !!m.android; $("ver").textContent = "Itv " + (m.v || "");
       $("status").textContent = "متصل بشاشتك. أي تغيير يوصل خلال ثواني";
     }).catch(function () { $("status").textContent = "ما قدرت أتصل، تأكد من النت"; });
   }
