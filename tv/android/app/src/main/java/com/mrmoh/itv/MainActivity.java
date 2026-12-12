@@ -1,7 +1,12 @@
 package com.mrmoh.itv;
 
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.util.DisplayMetrics;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
@@ -42,6 +47,9 @@ public class MainActivity extends Activity {
     s.setDomStorageEnabled(true);
     s.setAllowFileAccess(true);
     s.setAllowUniversalAccessFromFileURLs(true); // يسمح بقراءة الأخبار والبيانات بدون قيود CORS
+    s.setTextZoom(100); // تجاهل تكبير الخط في إعدادات الجهاز (كان يكبّر الواجهة على بعض الرسيفرات مثل Skyworth)
+    s.setUseWideViewPort(false); s.setLoadWithOverviewMode(false); s.setSupportZoom(false);
+    s.setMediaPlaybackRequiresUserGesture(false);
     web.setBackgroundColor(Color.rgb(11, 20, 48));
     web.setWebViewClient(new WebViewClient());
     web.addJavascriptInterface(new Bridge(), "AndroidTV");
@@ -102,6 +110,46 @@ public class MainActivity extends Activity {
       if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
+    /** المقاس الحقيقي للشاشة بالبكسل والكثافة، للعرض في صفحة «مقاس الشاشة». */
+    @JavascriptInterface public String screen() {
+      DisplayMetrics m = new DisplayMetrics();
+      if (Build.VERSION.SDK_INT >= 17) getWindowManager().getDefaultDisplay().getRealMetrics(m);
+      else getWindowManager().getDefaultDisplay().getMetrics(m);
+      try { return new JSONObject().put("w", m.widthPixels).put("h", m.heightPixels).put("d", m.density).put("model", Build.MANUFACTURER + " " + Build.MODEL).toString(); }
+      catch (Exception e) { return "{}"; }
+    }
+
+    @JavascriptInterface public boolean isHome() {
+      ResolveInfo r = getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
+      return r != null && r.activityInfo != null && getPackageName().equals(r.activityInfo.packageName);
+    }
+
+    /** يفتح اختيار الشاشة الرئيسية. ما نفرض شي: المستخدم يختار Itv أو الأصلية. */
+    @JavascriptInterface public void pickHome() {
+      runOnUiThread(() -> {
+        Intent hs = new Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (hs.resolveActivity(getPackageManager()) != null) { try { startActivity(hs); return; } catch (Exception ignored) {} }
+        // أجهزة أندرويد TV غالبًا ما فيها صفحة الشاشة الرئيسية: نشغّل مكوّن وهمي لحظة فيرجع النظام يسأل
+        PackageManager pm = getPackageManager();
+        ComponentName fake = new ComponentName(MainActivity.this, getPackageName() + ".HomeChooser");
+        pm.setComponentEnabledSetting(fake, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+        try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
+        pm.setComponentEnabledSetting(fake, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+      });
+    }
+
+    /** «يفتح Itv بعد تشغيل الجهاز»: نحفظه لـ BootReceiver. أندرويد ١٠+ يحتاج إذن «العرض فوق التطبيقات». */
+    @JavascriptInterface public void setBoot(boolean on) {
+      SharedPreferences p = getSharedPreferences("itv", MODE_PRIVATE);
+      boolean was = p.getBoolean("bootOpen", false);
+      p.edit().putBoolean("bootOpen", on).apply();
+      if (on && !was && Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(MainActivity.this)) {
+        try {
+          startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception ignored) {}
+      }
+    }
+
     @JavascriptInterface public void systemSettings() {
       startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
@@ -110,6 +158,10 @@ public class MainActivity extends Activity {
   @Override public boolean onKeyDown(int code, KeyEvent e) {
     if (code == KeyEvent.KEYCODE_BACK) { // الرجوع يقفل الإعدادات، والشاشة الرئيسية نفسها ما تنقفل
       web.evaluateJavascript("window.tvBack&&tvBack()", null);
+      return true;
+    }
+    if (code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_SETTINGS) { // زر القائمة/الإعدادات في الريموت يفتح إعدادات Itv
+      web.evaluateJavascript("window.tvMenu&&tvMenu()", null);
       return true;
     }
     return super.onKeyDown(code, e);

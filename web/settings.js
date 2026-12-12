@@ -22,7 +22,7 @@
   var SC = window.TV_SCHEMA, ACCENTS = SC.ACCENTS, TEXTC = SC.TEXTC, SCHEMA = SC.SCHEMA, rgba = SC.rgba;
   var H = window.TVHOST, hasApps = !!H;
   var changed = false, page = null; // page = null يعني قائمة الأقسام
-  var LOOK = { nightDim: 1, dimLevel: 1, fontScale: 1, accent: 1, cards: 1, textColor: 1, fontWeight: 1, textShadow: 1, clockSize: 1, motion: 1 };
+  var LOOK = { uiScale: 1, overscan: 1, bootOpen: 1, nightDim: 1, dimLevel: 1, fontScale: 1, accent: 1, cards: 1, textColor: 1, fontWeight: 1, textShadow: 1, clockSize: 1, motion: 1 };
 
   function valLabel(row) {
     var v = S[row[0]], o = row[2].filter(function (x) { return x[0] === v; })[0];
@@ -38,7 +38,8 @@
     return '<div class="row focusable" tabindex="-1" data-k="' + r[0] + '"><span>' + r[1] + '</span><span class="val">' + swatch(r) + '‹ <b>' + esc(valLabel(r)) + "</b> ›</span></div>";
   }
   function btn(act, label, extra) { return '<div class="row focusable" tabindex="-1" data-act="' + act + '"' + (extra || "") + '><span>' + label + '</span><span class="val">' + (act.indexOf("cat:") === 0 ? "‹" : "OK") + "</span></div>"; }
-  function cats() { return SCHEMA.filter(function (g) { return g[0] !== "apps" || hasApps; }); }
+  var isAndroid = !!(H && H.name === "android");
+  function cats() { return SCHEMA.filter(function (g) { return (g[0] !== "apps" || hasApps) && (g[0] !== "home" || isAndroid); }); }
   function summary(g) { return g[2].slice(0, 2).map(valLabel).join(" · "); }
   function buildPanel(focusCat) {
     var g = page && SCHEMA.filter(function (x) { return x[0] === page; })[0];
@@ -48,6 +49,8 @@
     if (g) {
       if (page === "phone") h += phoneBox();
       if (page === "update") h += updateBox();
+      if (page === "screen") h += screenBox();
+      if (page === "home") h += homeBox();
       if (page === "font") h += '<div class="preview" id="fontPreview"><span class="pt">١٠:٣٠</span><span>هذا شكل الخط على الشاشة</span></div>';
       h += g[2].map(rowHtml).join("");
       (g[3] || []).forEach(function (a) { h += btn(a[0], a[1]); });
@@ -86,6 +89,7 @@
     if (a === "pickFav") return openApps("fav");
     if (a === "pickHide") return openApps("hide");
     if (a === "checkUpdate") return checkUpdate(true);
+    if (a === "pickHome") { if (H && H.pickHome) H.pickHome(); return; }
     if (a === "rollback") {
       try { localStorage.removeItem("tv.ota"); localStorage.removeItem("tv.otaHtml"); } catch (e) {}
       S.autoUpdate = false; persist(); location.reload(); return;
@@ -103,6 +107,7 @@
     else if (layer === "apps" && picking) { $("allApps").hidden = true; picking = false; openSettings("apps"); }
     else if (layer === "apps") { $("allApps").hidden = true; layer = "main"; if (changed) location.reload(); else focusFirst(); }
   }
+  window.tvMenu = function () { if (layer === "main") openSettings(); else closeLayer(); };
   window.tvBack = function () { if (layer !== "main") { closeLayer(); return true; } return false; };
 
   // ---------- التطبيقات (أندرويد) ----------
@@ -244,6 +249,8 @@
     b.classList.toggle("no-right", !S.showWeather && !S.showNews);
     b.classList.toggle("no-football", !S.football);
     if (window.TVDIM) window.TVDIM();
+    if (window.TVFIT) window.TVFIT();
+    if (H && H.setBoot) H.setBoot(!!S.bootOpen);
     b.classList.toggle("sky-plain", S.sky === "plain");
     b.classList.toggle("motion", S.motion !== "off");
     b.classList.toggle("sky-photos", S.sky === "photos" && (window.BG_LIST || []).length > 0);
@@ -302,7 +309,7 @@
   }
   function publishState() {
     var o = {}; Object.keys(D).forEach(function (k) { if (k !== "favApps" && k !== "hiddenApps") o[k] = S[k]; });
-    postTo("itv-" + phoneId() + "-s", { v: window.TV_VERSION, s: o, apps: hasApps });
+    postTo("itv-" + phoneId() + "-s", { v: window.TV_VERSION, s: o, apps: hasApps, android: isAndroid });
   }
   function validValue(k, v) {
     var r = rowOf(k); if (!r) return undefined;
@@ -345,6 +352,20 @@
   // نقرأ رقم آخر نسخة من GitHub، ونشغّل ملفاتها من jsDelivr (boot.js). التطبيق المثبت نفسه ما يتغير، فالرجوع سهل
   var upMsg = "";
   function running() { return window.TV_RUNNING || window.TV_VERSION; }
+  // مقاس الشاشة: وش اكتشف التطبيق، عشان لو الواجهة كبيرة أو صغيرة يعرف ليش
+  function screenBox() {
+    var i = window.TVSCREEN || {}, n = H && H.screen ? H.screen() : null;
+    var real = n ? n.w + "×" + n.h : Math.round((screen.width || 0) * (devicePixelRatio || 1)) + "×" + Math.round((screen.height || 0) * (devicePixelRatio || 1));
+    return '<div class="preview update"><div><b>الشاشة <bdi dir="ltr">' + esc(real) + '</bdi></b><p>مساحة العرض: <bdi dir="ltr">' + esc((i.w || 0) + "×" + (i.h || 0)) + "</bdi>" +
+      " · الكثافة " + esc(n ? n.d : (devicePixelRatio || 1)) + " · الواجهة " + esc(Math.round((i.k || 1) * 100)) + "٪</p>" +
+      '<p class="muted">التلقائي يضبط نفسه على أي شاشة. لو الأطراف مقصوصة زِد هامش الحواف</p></div></div>';
+  }
+  function homeBox() {
+    var on = H && H.isHome && H.isHome();
+    return '<div class="preview update"><div><b>' + (on ? "Itv هو الشاشة الرئيسية الحين" : "Itv مو الشاشة الرئيسية الحين") +
+      '</b><p class="muted">اختياري: اضغط الزر تحت واختر Itv ثم «دائمًا» عشان زر البيت يفتحه. ترجع للأصلية بنفس الزر.' +
+      " وإذا جهازك ما يسمح بتغييرها، شغّل «يفتح بعد تشغيل الجهاز».</p></div></div>";
+  }
   function updateBox() {
     var ota = null; try { ota = JSON.parse(localStorage.getItem("tv.ota")); } catch (e) {}
     var last = +localStorage.getItem("tv.otaChecked") || 0;

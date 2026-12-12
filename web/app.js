@@ -544,13 +544,23 @@
       state.prayerTry = +now; runners.prayer();
     }
   }
-  // إذا الشاشة 1920×1080 أصلًا ما نستخدم تحويل (أخف على معالج التلفزيون)
+  // ضبط تلقائي لأي شاشة: نقيس مساحة العرض الفعلية، نمد اللوح على نسبة الشاشة (مو لازم ١٦:٩)،
+  // ونصغّر/نكبّر الكل بنسبة وحدة. إذا الشاشة 1920×1080 بالضبط ما نستخدم تحويل (أخف على المعالج)
   function fit() {
-    var k = Math.min(innerWidth / 1920, innerHeight / 1080), st = document.getElementById("stage").style;
-    if (Math.abs(k - 1) < 0.01) { st.transform = "none"; st.left = st.top = "0"; }
+    var de = document.documentElement, vv = window.visualViewport;
+    var w = innerWidth || de.clientWidth || (vv && vv.width) || screen.width, h = innerHeight || de.clientHeight || (vv && vv.height) || screen.height;
+    if (!w || !h) return setTimeout(fit, 250); // بعض أجهزة أندرويد تعطي صفر أول ما تفتح
+    var r = Math.max(4 / 3, Math.min(21 / 9, w / h)), W = 1920, Hh = 1080;
+    if (r > 16 / 9) W = Math.round(1080 * r); else Hh = Math.round(1920 / r);
+    var m = 1 - 2 * (+SET.overscan || 0) / 100, user = SET.uiScale === "auto" ? 1 : +SET.uiScale || 1;
+    var k = Math.min(w / W, h / Hh) * m * user, st = document.getElementById("stage").style;
+    st.width = W + "px"; st.height = Hh + "px";
+    if (Math.abs(k - 1) < 0.01 && W === w && Hh === h) { st.transform = "none"; st.left = st.top = "0"; }
     else { st.transform = ""; st.left = st.top = ""; st.setProperty("--k", k); }
+    window.TVSCREEN = { w: Math.round(w), h: Math.round(h), k: k };
   }
-  addEventListener("resize", fit); fit();
+  window.TVFIT = fit;
+  addEventListener("resize", fit); addEventListener("load", fit); fit(); setTimeout(fit, 1000);
 
   $("cityName").textContent = CITY.ar; $("wCity").textContent = CITY.ar;
   $("newsSrc").textContent = TVSET.newsName();
