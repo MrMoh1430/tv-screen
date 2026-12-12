@@ -89,7 +89,10 @@
     if (a === "pickFav") return openApps("fav");
     if (a === "pickHide") return openApps("hide");
     if (a === "checkUpdate") return checkUpdate(true);
-    if (a === "pickHome") { if (H && H.pickHome) H.pickHome(); return; }
+    if (a === "pickHome" || a === "homeKey") {
+      if (!H || !H.native || !H.native(a === "pickHome" ? "pickHome" : "openHomeKey")) return; // المربع فوق يشرح إنه يحتاج تثبيت التطبيق الجديد
+      return a === "pickHome" ? H.pickHome() : H.openHomeKey();
+    }
     if (a === "rollback") {
       try { localStorage.removeItem("tv.ota"); localStorage.removeItem("tv.otaHtml"); } catch (e) {}
       S.autoUpdate = false; persist(); location.reload(); return;
@@ -361,10 +364,12 @@
       '<p class="muted">التلقائي يضبط نفسه على أي شاشة. لو الأطراف مقصوصة زِد هامش الحواف</p></div></div>';
   }
   function homeBox() {
-    var on = H && H.isHome && H.isHome();
-    return '<div class="preview update"><div><b>' + (on ? "Itv هو الشاشة الرئيسية الحين" : "Itv مو الشاشة الرئيسية الحين") +
-      '</b><p class="muted">اختياري: اضغط الزر تحت واختر Itv ثم «دائمًا» عشان زر البيت يفتحه. ترجع للأصلية بنفس الزر.' +
-      " وإذا جهازك ما يسمح بتغييرها، شغّل «يفتح بعد تشغيل الجهاز».</p></div></div>";
+    if (!H || !H.native || !H.native("openHomeKey")) return '<div class="preview update"><div><b>تحتاج تثبيت تطبيق Itv الجديد</b>' +
+      '<p class="muted">الواجهة تحدّثت لحالها، بس هذي الميزة في تطبيق أندرويد نفسه. قل لـ ChatGPT: «حدثلي الشاشة».</p></div></div>';
+    var on = H.isHome(), key = H.homeKey();
+    return '<div class="preview update"><div><b>' + (key ? "زر البيت يفتح Itv ✓" : on ? "Itv هو الشاشة الرئيسية الحين ✓" : "Itv مو الشاشة الرئيسية الحين") +
+      '</b><p class="muted">أجهزة أندرويد TV (مثل Skyworth) غالبًا تمنع تغيير الشاشة الرئيسية. الطريقة المضمونة: اضغط «زر البيت يفتح Itv»، ' +
+      "بتفتح لك «تسهيل الاستخدام»، اختر «Itv زر البيت» وشغّله. وتطفيه من نفس المكان متى ما تبي.</p></div></div>";
   }
   function updateBox() {
     var ota = null; try { ota = JSON.parse(localStorage.getItem("tv.ota")); } catch (e) {}

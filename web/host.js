@@ -10,7 +10,15 @@
       name: "android",
       apps: function (cb) { try { cb(JSON.parse(window.AndroidTV.apps())); } catch (e) { cb([]); } },
       launch: function (id) { window.AndroidTV.launch(id); },
-      systemSettings: function () { window.AndroidTV.systemSettings(); }
+      systemSettings: function () { window.AndroidTV.systemSettings(); },
+      // نسخة التطبيق (APK) القديمة ما فيها هذي الأوامر، حتى لو الواجهة تحدّثت من داخل التطبيق
+      native: function (fn) { return typeof window.AndroidTV[fn] === "function"; },
+      isHome: function () { try { return window.AndroidTV.isHome(); } catch (e) { return false; } },
+      homeKey: function () { try { return window.AndroidTV.homeKey(); } catch (e) { return false; } },
+      pickHome: function () { try { window.AndroidTV.pickHome(); } catch (e) {} },
+      openHomeKey: function () { try { window.AndroidTV.openHomeKey(); } catch (e) { window.AndroidTV.systemSettings(); } },
+      setBoot: function (on) { try { window.AndroidTV.setBoot(on); } catch (e) {} },
+      screen: function () { try { return JSON.parse(window.AndroidTV.screen()); } catch (e) { return null; } }
     };
     return;
   }
