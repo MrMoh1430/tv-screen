@@ -71,6 +71,14 @@
 
 **المتوقع:** يضغط Home وتطلع Itv.
 
+**إذا Home لسا يفتح الشاشة الأصلية** (أغلب أجهزة Android TV مثل Skyworth LEAP-S1 تمنع التغيير): شغّل خدمة «Itv زر البيت». اقرأ القائمة الحالية أول عشان ما تمسح خدمات ثانية:
+`adb shell settings get secure enabled_accessibility_services`
+إذا الناتج `null` أو فاضي: `adb shell settings put secure enabled_accessibility_services com.mrmoh.itv/.HomeService`
+وإلا: `adb shell settings put secure enabled_accessibility_services "<الناتج>:com.mrmoh.itv/.HomeService"`
+ثم `adb shell settings put secure accessibility_enabled 1` و `adb shell input keyevent KEYCODE_HOME`.
+**المتوقع:** زر البيت يفتح Itv. إذا الأوامر رُفضت:
+> "روح الإعدادات ← تفضيلات الجهاز ← تسهيل الاستخدام ← Itv زر البيت، وشغّله." (أو من Itv: الإعدادات ← الشاشة الرئيسية ← زر البيت يفتح Itv)
+
 ---
 
 ## webOS (LG، MTC، وغيرها)
@@ -152,7 +160,7 @@ tizen install -n Itv.wgt -t <اسم الجهاز> -- build/tizen
 
 ## الحذف ("احذف الشاشة")
 أكّد مرة وحدة: > "أكيد تبي أحذف Itv وأرجّع التلفزيون مثل ما كان؟"
-- **أندرويد:** اعرف الواجهة الأصلية: `adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME`، اختر اللي مو `com.mrmoh.itv`، ثم `adb shell cmd package set-home-activity <الأصلية>` ثم `adb uninstall com.mrmoh.itv`.
+- **أندرويد:** اعرف الواجهة الأصلية: `adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME`، اختر اللي مو `com.mrmoh.itv`، ثم `adb shell cmd package set-home-activity <الأصلية>`. إذا `adb shell settings get secure enabled_accessibility_services` فيه `com.mrmoh.itv/.HomeService`، احذفه منه بنفس أمر `settings put` (خلّ الباقي). ثم `adb uninstall com.mrmoh.itv`.
   > "تقدر تطفي خيارات المطوّر من الإعدادات إذا تبي."
 - **webOS:** `ares-install --device tv --remove com.mrmoh.itv`
   > "إذا ما تحتاج وضع المطوّر، افتح Developer Mode وطفّ Dev Mode Status."

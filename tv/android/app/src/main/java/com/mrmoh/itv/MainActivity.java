@@ -121,7 +121,20 @@ public class MainActivity extends Activity {
 
     @JavascriptInterface public boolean isHome() {
       ResolveInfo r = getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
-      return r != null && r.activityInfo != null && getPackageName().equals(r.activityInfo.packageName);
+      return (r != null && r.activityInfo != null && getPackageName().equals(r.activityInfo.packageName)) || homeKey();
+    }
+
+    /** هل خدمة «زر البيت» مفعّلة من تسهيل الاستخدام؟ */
+    @JavascriptInterface public boolean homeKey() {
+      String on = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+      return on != null && on.contains(getPackageName() + "/");
+    }
+
+    /** يفتح «تسهيل الاستخدام» عشان يشغّل/يطفي خدمة «Itv زر البيت». */
+    @JavascriptInterface public void openHomeKey() {
+      for (String a : new String[]{Settings.ACTION_ACCESSIBILITY_SETTINGS, Settings.ACTION_SETTINGS}) {
+        try { startActivity(new Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (Exception ignored) {}
+      }
     }
 
     /** يفتح اختيار الشاشة الرئيسية. ما نفرض شي: المستخدم يختار Itv أو الأصلية. */
