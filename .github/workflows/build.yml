@@ -24,13 +24,13 @@ jobs:
           gradle-version: "8.11.1"
       - name: بناء تطبيق أندرويد
         working-directory: tv/android
-        run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../../dist/itv-android.apk
+        run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../../dist/itv-android.apk && cp homekey/build/outputs/apk/release/homekey-release.apk ../../dist/itv-homekey.apk
       - name: نشر آخر نسخة
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=$(cat VERSION)
-          FILES="dist/itv-webos.ipk dist/itv-tizen.wgt dist/itv-tizen-unsigned.zip dist/itv-android.apk"
+          FILES="dist/itv-webos.ipk dist/itv-tizen.wgt dist/itv-tizen-unsigned.zip dist/itv-android.apk dist/itv-homekey.apk"
           gh release delete latest -y --cleanup-tag || true
           gh release create latest $FILES --title "Itv $V (آخر نسخة)" --notes "تُبنى تلقائيًا من main" --latest
           # نسخة ثابتة باسم الإصدار

@@ -127,7 +127,12 @@ public class MainActivity extends Activity {
     /** هل خدمة «زر البيت» مفعّلة من تسهيل الاستخدام؟ */
     @JavascriptInterface public boolean homeKey() {
       String on = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-      return on != null && on.contains(getPackageName() + "/");
+      return on != null && on.contains("com.mrmoh.itv.homekey/");
+    }
+
+    /** هل تطبيق «Itv زر البيت» الإضافي مثبّت؟ */
+    @JavascriptInterface public boolean hasHomeKey() {
+      try { getPackageManager().getPackageInfo("com.mrmoh.itv.homekey", 0); return true; } catch (Exception e) { return false; }
     }
 
     /** يفتح «تسهيل الاستخدام» عشان يشغّل/يطفي خدمة «Itv زر البيت». */

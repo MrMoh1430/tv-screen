@@ -91,6 +91,7 @@
     if (a === "checkUpdate") return checkUpdate(true);
     if (a === "pickHome" || a === "homeKey") {
       if (!H || !H.native || !H.native(a === "pickHome" ? "pickHome" : "openHomeKey")) return; // المربع فوق يشرح إنه يحتاج تثبيت التطبيق الجديد
+      if (a === "homeKey" && !H.hasHomeKey()) return; // المربع فوق يقول وش يثبّت
       return a === "pickHome" ? H.pickHome() : H.openHomeKey();
     }
     if (a === "rollback") {
@@ -366,7 +367,10 @@
   function homeBox() {
     if (!H || !H.native || !H.native("openHomeKey")) return '<div class="preview update"><div><b>تحتاج تثبيت تطبيق Itv الجديد</b>' +
       '<p class="muted">الواجهة تحدّثت لحالها، بس هذي الميزة في تطبيق أندرويد نفسه. قل لـ ChatGPT: «حدثلي الشاشة».</p></div></div>';
-    var on = H.isHome(), key = H.homeKey();
+    var on = H.isHome(), key = H.homeKey(), has = H.hasHomeKey();
+    if (!on && !has) return '<div class="preview update"><div><b>Itv مو الشاشة الرئيسية الحين</b>' +
+      '<p class="muted">أجهزة أندرويد TV (مثل Skyworth) غالبًا تمنع تغيير الشاشة الرئيسية. الحل تطبيق صغير اختياري اسمه «Itv زر البيت»: ' +
+      "قل لـ ChatGPT: «ثبّت لي زر البيت». حماية قوقل ممكن تحذّر منه، اختر «التثبيت على أي حال». أو جرّب «اختيار الشاشة الرئيسية» تحت.</p></div></div>";
     return '<div class="preview update"><div><b>' + (key ? "زر البيت يفتح Itv ✓" : on ? "Itv هو الشاشة الرئيسية الحين ✓" : "Itv مو الشاشة الرئيسية الحين") +
       '</b><p class="muted">أجهزة أندرويد TV (مثل Skyworth) غالبًا تمنع تغيير الشاشة الرئيسية. الطريقة المضمونة: اضغط «زر البيت يفتح Itv»، ' +
       "بتفتح لك «تسهيل الاستخدام»، اختر «Itv زر البيت» وشغّله. وتطفيه من نفس المكان متى ما تبي.</p></div></div>";

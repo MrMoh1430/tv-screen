@@ -20,6 +20,7 @@
 - "حدثلي الشاشة" أو "حدّث" → **التحديث**
 - "احذف الشاشة" أو "ما عجبتني" أو "رجّع التلفزيون مثل ما كان" → **الحذف**
 - "حط صوري خلفية" → **خلفياتي**
+- "ثبّت لي زر البيت" → أندرويد فقط: نفّذ فقرة «إذا Home لسا يفتح الشاشة الأصلية» في تركيب أندرويد (بعد الربط)
 
 إذا فيه `.tv-setup.json` اقرأه: فيه نوع التلفزيون وعنوانه، فلا تسأل عنها مرة ثانية.
 
@@ -71,10 +72,14 @@
 
 **المتوقع:** يضغط Home وتطلع Itv.
 
-**إذا Home لسا يفتح الشاشة الأصلية** (أغلب أجهزة Android TV مثل Skyworth LEAP-S1 تمنع التغيير): شغّل خدمة «Itv زر البيت». اقرأ القائمة الحالية أول عشان ما تمسح خدمات ثانية:
+**إذا Home لسا يفتح الشاشة الأصلية** (أغلب أجهزة Android TV مثل Skyworth LEAP-S1 تمنع التغيير): اسأله أول:
+> "جهازك ما يسمح نخلي Itv الشاشة الرئيسية. أقدر أثبّت تطبيق صغير إضافي اسمه «Itv زر البيت» يخلي زر البيت يفتح Itv. حماية قوقل ممكن تحذّر منه لأنه يستخدم «تسهيل الاستخدام». تبيه؟"
+إذا وافق: نزّل `itv-homekey.apk` بنفس رابط الخطوة ٢، ثم `adb install -r downloads/itv-homekey.apk`. إذا طلع تحذير حماية قوقل على التلفزيون:
+> "اختر «تفاصيل أكثر» ثم «التثبيت على أي حال». وإذا ما فيه هالخيار، قل لي."
+(لا تطفي حماية قوقل بنفسك.) بعدها شغّل الخدمة. اقرأ القائمة الحالية أول عشان ما تمسح خدمات ثانية:
 `adb shell settings get secure enabled_accessibility_services`
-إذا الناتج `null` أو فاضي: `adb shell settings put secure enabled_accessibility_services com.mrmoh.itv/.HomeService`
-وإلا: `adb shell settings put secure enabled_accessibility_services "<الناتج>:com.mrmoh.itv/.HomeService"`
+إذا الناتج `null` أو فاضي: `adb shell settings put secure enabled_accessibility_services com.mrmoh.itv.homekey/.HomeService`
+وإلا: `adb shell settings put secure enabled_accessibility_services "<الناتج>:com.mrmoh.itv.homekey/.HomeService"`
 ثم `adb shell settings put secure accessibility_enabled 1` و `adb shell input keyevent KEYCODE_HOME`.
 **المتوقع:** زر البيت يفتح Itv. إذا الأوامر رُفضت:
 > "روح الإعدادات ← تفضيلات الجهاز ← تسهيل الاستخدام ← Itv زر البيت، وشغّله." (أو من Itv: الإعدادات ← الشاشة الرئيسية ← زر البيت يفتح Itv)
@@ -160,7 +165,7 @@ tizen install -n Itv.wgt -t <اسم الجهاز> -- build/tizen
 
 ## الحذف ("احذف الشاشة")
 أكّد مرة وحدة: > "أكيد تبي أحذف Itv وأرجّع التلفزيون مثل ما كان؟"
-- **أندرويد:** اعرف الواجهة الأصلية: `adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME`، اختر اللي مو `com.mrmoh.itv`، ثم `adb shell cmd package set-home-activity <الأصلية>`. إذا `adb shell settings get secure enabled_accessibility_services` فيه `com.mrmoh.itv/.HomeService`، احذفه منه بنفس أمر `settings put` (خلّ الباقي). ثم `adb uninstall com.mrmoh.itv`.
+- **أندرويد:** اعرف الواجهة الأصلية: `adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME`، اختر اللي مو `com.mrmoh.itv`، ثم `adb shell cmd package set-home-activity <الأصلية>`. إذا `adb shell settings get secure enabled_accessibility_services` فيه `com.mrmoh.itv.homekey/.HomeService`، احذفه منه بنفس أمر `settings put` (خلّ الباقي). ثم `adb uninstall com.mrmoh.itv.homekey` (إذا مثبّت) و `adb uninstall com.mrmoh.itv`.
   > "تقدر تطفي خيارات المطوّر من الإعدادات إذا تبي."
 - **webOS:** `ares-install --device tv --remove com.mrmoh.itv`
   > "إذا ما تحتاج وضع المطوّر، افتح Developer Mode وطفّ Dev Mode Status."
