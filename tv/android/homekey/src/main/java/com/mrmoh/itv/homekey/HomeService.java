@@ -1,4 +1,4 @@
-package com.mrmoh.itv;
+package com.mrmoh.itv.homekey;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.Intent;
@@ -15,19 +15,20 @@ import java.util.HashSet;
  * وإذا طلعت الشاشة الأصلية لأي سبب نرجّع Itv فوقها. تطفيها من نفس المكان.
  */
 public class HomeService extends AccessibilityService {
+  private static final String ITV = "com.mrmoh.itv";
   private final HashSet<String> launchers = new HashSet<>();
 
   @Override protected void onServiceConnected() {
     PackageManager pm = getPackageManager();
     for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0))
-      if (!getPackageName().equals(r.activityInfo.packageName)) launchers.add(r.activityInfo.packageName);
+      if (!ITV.equals(r.activityInfo.packageName)) launchers.add(r.activityInfo.packageName);
     launchers.remove("com.android.settings"); // بعض الأجهزة تسجّل الإعدادات كشاشة رئيسية احتياطية
     launchers.remove("com.android.tv.settings");
   }
 
   private void openItv() {
     try {
-      startActivity(new Intent(this, MainActivity.class)
+      startActivity(new Intent().setClassName(ITV, ITV + ".MainActivity")
           .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
     } catch (Exception ignored) {}
   }
