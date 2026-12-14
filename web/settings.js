@@ -22,7 +22,7 @@
   var SC = window.TV_SCHEMA, ACCENTS = SC.ACCENTS, TEXTC = SC.TEXTC, SCHEMA = SC.SCHEMA, rgba = SC.rgba;
   var H = window.TVHOST, hasApps = !!H;
   var changed = false, page = null; // page = null يعني قائمة الأقسام
-  var LOOK = { uiScale: 1, overscan: 1, bootOpen: 1, nightDim: 1, dimLevel: 1, fontScale: 1, accent: 1, cards: 1, textColor: 1, fontWeight: 1, textShadow: 1, clockSize: 1, motion: 1 };
+  var LOOK = { uiScale: 1, overscan: 1, bootOpen: 1, nightDim: 1, dimLevel: 1, fontScale: 1, accent: 1, cards: 1, textColor: 1, fontWeight: 1, textShadow: 1, clockSize: 1, motion: 1, plainColor: 1, plainHue: 1, plainSat: 1, plainLight: 1 };
 
   function valLabel(row) {
     var v = S[row[0]], o = row[2].filter(function (x) { return x[0] === v; })[0];
@@ -32,6 +32,7 @@
     var c = "";
     if (row[4] === "acc") c = (ACCENTS.filter(function (a) { return a[0] === S.accent; })[0] || ACCENTS[0])[2];
     if (row[4] === "text") { var t = TEXTC.filter(function (x) { return x[0] === S.textColor; })[0] || TEXTC[0]; c = t[2] === "acc" ? "var(--gold)" : (t[2] || "var(--ink)"); }
+    if (row[4] === "plain") c = SC.plainColor(S);
     return c ? '<i class="sw" style="background:' + c + '"></i>' : "";
   }
   function rowHtml(r) {
@@ -52,7 +53,7 @@
       if (page === "screen") h += screenBox();
       if (page === "home") h += homeBox();
       if (page === "font") h += '<div class="preview" id="fontPreview"><span class="pt">١٠:٣٠</span><span>هذا شكل الخط على الشاشة</span></div>';
-      h += g[2].map(rowHtml).join("");
+      h += g[2].filter(function (r) { return SC.shown(r[0], S); }).map(rowHtml).join("");
       (g[3] || []).forEach(function (a) { h += btn(a[0], a[1]); });
       h += '<h3></h3>' + btn("back", "رجوع للأقسام");
     } else {
@@ -73,9 +74,10 @@
     S[k] = opts[(i + dir + opts.length) % opts.length][0];
     persist(); changed = true;
     if (LOOK[k]) applyLook();
+    if (k === "sky" || k === "plainColor") { buildPanel(); focusEl($("settings").querySelector('[data-k="' + k + '"]')); return; }
     if (k === "phoneControl") { buildPanel(); focusEl($("settings").querySelector('[data-k="phoneControl"]')); pollPhone(); return; }
     el.querySelector(".val").innerHTML = swatch(r) + "‹ <b>" + esc(valLabel(r)) + "</b> ›";
-    if (k === "accent" || k === "textColor") Array.prototype.forEach.call($("settings").querySelectorAll("[data-k]"), function (e) {
+    if (k === "accent" || k === "textColor" || /^plain/.test(k)) Array.prototype.forEach.call($("settings").querySelectorAll("[data-k]"), function (e) {
       var rr = rowOf(e.getAttribute("data-k")); if (rr[4]) e.querySelector(".val").innerHTML = swatch(rr) + "‹ <b>" + esc(valLabel(rr)) + "</b> ›";
     });
   }
@@ -256,6 +258,7 @@
     if (window.TVFIT) window.TVFIT();
     if (H && H.setBoot) H.setBoot(!!S.bootOpen);
     b.classList.toggle("sky-plain", S.sky === "plain");
+    r.setProperty("--plain", SC.plainColor(S));
     b.classList.toggle("motion", S.motion !== "off");
     b.classList.toggle("sky-photos", S.sky === "photos" && (window.BG_LIST || []).length > 0);
   }
