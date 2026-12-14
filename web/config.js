@@ -33,7 +33,7 @@
     // الأقسام
     showClock: true, showDhikr: true, showPrayer: true, showMatch: true, showLast: true, showWeather: true, showNews: true, showApps: true,
     // المظهر
-    fontScale: 1, textColor: "auto", fontWeight: "normal", textShadow: "off", clockSize: 1, motion: "calm", accent: "gold", cards: "glass", sky: "photos", plainColor: "navy", plainHue: 220, plainSat: 45, plainLight: 18, bgPick: "all", bgEvery: 10, clock24: false, digits: "ar",
+    fontScale: 1, textColor: "auto", fontWeight: "normal", textShadow: "off", clockSize: 1, motion: "calm", accent: "gold", cards: "glass", sky: "photos", plainMode: "solid", plainColor: "navy", plainColor2: "purple", gradDir: "160", cycleEvery: 5, plainPattern: "none", plainInk: "auto", plainOccasion: false, plainHue: 220, plainSat: 45, plainLight: 18, bgPick: "all", bgEvery: 10, clock24: false, digits: "ar",
     // الصلاة والأذكار
     city: "riyadh", method: 4, dhikrEvery: 15, dhikrMode: "auto",
     // المباريات
@@ -51,6 +51,6 @@
     // مقاس الواجهة: تلقائي حسب الشاشة، وهامش الحواف للتلفزيونات اللي تقص الأطراف، وفتح Itv بعد تشغيل جهاز أندرويد
     uiScale: "auto", overscan: 0, bootOpen: false
   };
-  window.TV_VERSION = "1.7.0";
+  window.TV_VERSION = "1.8.0";
   window.TV_CONFIG = { repo: "MrMoh1430/tv-screen", phoneUrl: "https://mrmoh1430.github.io/tv-screen/phone/", relay: "https://ntfy.sh/", sportsKey: "123", refreshMinutes: { prayer: 360, weather: 30, matches: 15, news: 20 } };
 })();
