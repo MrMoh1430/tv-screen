@@ -11,6 +11,23 @@
   function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")"; }
   var TEXTC = [["auto", "تلقائي", ""], ["white", "أبيض ناصع", "#ffffff"], ["cream", "كريمي", "#fbf2e0"], ["sand", "رملي", "#ecd9b4"],
     ["sky", "أزرق سماوي", "#d6e8ff"], ["mint", "نعناعي فاتح", "#d4f7e8"], ["accent", "نفس اللون المميز", "acc"]];
+  // ألوان الخلفية السادة: اسم، عربي، اللون. "custom" يبني اللون من الدرجة والتشبع والفتاحة
+  var PLAIN = [["navy", "كحلي ليلي", "#101626"], ["black", "أسود", "#000000"], ["charcoal", "رمادي فحمي", "#1f2226"], ["slate", "رمادي مزرق", "#2c3744"],
+    ["blue", "أزرق غامق", "#0d2a5c"], ["teal", "فيروزي غامق", "#0b3a40"], ["green", "أخضر غامق", "#0f3a24"], ["olive", "زيتي", "#33361a"],
+    ["brown", "بني قهوة", "#3a2618"], ["burgundy", "عنابي", "#4a1020"], ["red", "أحمر غامق", "#5a1414"], ["purple", "بنفسجي غامق", "#2e1748"],
+    ["plum", "برقوقي", "#45193f"], ["sand", "رملي", "#8a7356"], ["custom", "لون مخصص (تختاره بنفسك)", ""]];
+  var HUES = [[0, "أحمر"], [25, "برتقالي"], [45, "ذهبي"], [65, "زيتي"], [120, "أخضر"], [155, "زمردي"], [180, "فيروزي"], [200, "سماوي"],
+    [220, "أزرق"], [245, "نيلي"], [270, "بنفسجي"], [300, "أرجواني"], [330, "وردي"]];
+  function plainColor(S) {
+    if (S.plainColor === "custom") return "hsl(" + S.plainHue + "," + S.plainSat + "%," + S.plainLight + "%)";
+    return (PLAIN.filter(function (c) { return c[0] === S.plainColor; })[0] || PLAIN[0])[2];
+  }
+  // صفوف تظهر بس إذا لها معنى (لون السادة مع الخلفية السادة، وتفاصيل اللون المخصص مع "لون مخصص")
+  function shown(k, S) {
+    if (k === "plainColor") return S.sky === "plain";
+    if (k === "plainHue" || k === "plainSat" || k === "plainLight") return S.sky === "plain" && S.plainColor === "custom";
+    return true;
+  }
   // كل قسم صفحة خاصة: [المعرف، الاسم، الإعدادات، أزرار إضافية]
   var SCHEMA = [
     ["font", "الخط", [
@@ -26,6 +43,10 @@
     ]],
     ["bg", "الخلفية", [
       ["sky", "نوع الخلفية", [["photos", "صور طبيعة"], ["auto", "صحراء تتغير مع الوقت"], ["day", "صحراء نهار"], ["sunset", "صحراء غروب"], ["night", "صحراء ليل"], ["plain", "لون سادة"]]],
+      ["plainColor", "لون الخلفية", PLAIN.map(function (c) { return [c[0], c[1]]; }), "", "plain"],
+      ["plainHue", "اللون المخصص: الدرجة", HUES, "", "plain"],
+      ["plainSat", "اللون المخصص: الحيوية", [[0, "رمادي"], [25, "هادئ"], [45, "متوسط"], [65, "زاهي"], [85, "زاهي جدًا"]], "", "plain"],
+      ["plainLight", "اللون المخصص: الفتاحة", [[6, "غامق جدًا"], [12, "غامق"], [18, "متوسط الغامق"], [26, "متوسط"], [36, "فاتح شوي"], [48, "فاتح"], [62, "فاتح جدًا"]], "", "plain"],
       ["bgPick", "الصورة", [["all", "كل الصور بالتناوب"]].concat((window.BG_LIST || []).map(function (b) { return [b.file, b.name]; }))],
       ["bgEvery", "تبديل الصورة كل", [[10, "١٠ دقائق"], [30, "٣٠ دقيقة"], [60, "ساعة"], [1440, "يوم"]]]
     ]],
@@ -90,5 +111,5 @@
       ["perf", "الأداء", [["auto", "تلقائي"], ["lite", "خفيف وسريع"], ["full", "كل التأثيرات (للأجهزة القوية)"]]]
     ]]
   ];
-  window.TV_SCHEMA = { ACCENTS: ACCENTS, TEXTC: TEXTC, SCHEMA: SCHEMA, rgba: rgba, ON: ON };
+  window.TV_SCHEMA = { ACCENTS: ACCENTS, TEXTC: TEXTC, PLAIN: PLAIN, SCHEMA: SCHEMA, rgba: rgba, ON: ON, plainColor: plainColor, shown: shown };
 })();

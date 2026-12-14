@@ -17,13 +17,21 @@
     var o = row[2].filter(function (x) { return String(x[0]) === String(S[row[0]]); })[0];
     return o ? o[1] : "";
   }
+  // يظهر صفوف اللون السادة بس إذا لها معنى، ويلوّن الدائرة جنبها
+  function refresh() {
+    SC.SCHEMA.forEach(function (g) { g[2].forEach(function (r) {
+      var e = $("r_" + r[0]); if (!e) return;
+      e.hidden = !SC.shown(r[0], S);
+      var sw = e.querySelector(".sw"); if (sw) sw.style.background = SC.plainColor(S);
+    }); });
+  }
   function render() {
     var h = "";
     SC.SCHEMA.forEach(function (g) {
       if (g[0] === "phone" || (g[0] === "apps" && !hasApps) || (g[0] === "home" && !isAndroid)) return;
       h += '<details class="card"><summary>' + g[1] + "<small>" + g[2].slice(0, 2).map(label).join(" · ") + "</small></summary>";
       g[2].forEach(function (r) {
-        h += '<div class="row"><label for="k_' + r[0] + '">' + r[1] + '</label><select id="k_' + r[0] + '" data-k="' + r[0] + '">' +
+        h += '<div class="row" id="r_' + r[0] + '"' + (SC.shown(r[0], S) ? "" : " hidden") + '><label for="k_' + r[0] + '">' + (r[4] === "plain" ? '<i class="sw"></i>' : "") + r[1] + '</label><select id="k_' + r[0] + '" data-k="' + r[0] + '">' +
           r[2].map(function (o, i) { return '<option value="' + i + '"' + (String(o[0]) === String(S[r[0]]) ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") +
           "</select></div>";
       });
@@ -31,6 +39,7 @@
     });
     h += '<button class="ghost" id="reset">إرجاع كل الإعدادات للأصل</button>';
     $("list").innerHTML = h;
+    refresh();
     $("reset").onclick = function () { if (confirm("أكيد ترجع كل الإعدادات للأصل؟")) send({ reset: true }); };
     Array.prototype.forEach.call(document.querySelectorAll("select"), function (sel) {
       sel.onchange = function () {
@@ -39,6 +48,7 @@
         send({ set: o });
         var sum = sel.closest("details").querySelector("small"), g = SC.SCHEMA.filter(function (g) { return g[2].indexOf(row) >= 0; })[0];
         sum.textContent = g[2].slice(0, 2).map(label).join(" · ");
+        refresh();
       };
     });
   }
