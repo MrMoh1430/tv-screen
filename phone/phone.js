@@ -22,7 +22,7 @@
     SC.SCHEMA.forEach(function (g) { g[2].forEach(function (r) {
       var e = $("r_" + r[0]); if (!e) return;
       e.hidden = !SC.shown(r[0], S);
-      var sw = e.querySelector(".sw"); if (sw) sw.style.background = SC.plainColor(S);
+      var sw = e.querySelector(".sw"); if (sw) sw.style.background = SC.swatchColor(r[4], S);
     }); });
   }
   function render() {
@@ -31,7 +31,7 @@
       if (g[0] === "phone" || (g[0] === "apps" && !hasApps) || (g[0] === "home" && !isAndroid)) return;
       h += '<details class="card"><summary>' + g[1] + "<small>" + g[2].slice(0, 2).map(label).join(" · ") + "</small></summary>";
       g[2].forEach(function (r) {
-        h += '<div class="row" id="r_' + r[0] + '"' + (SC.shown(r[0], S) ? "" : " hidden") + '><label for="k_' + r[0] + '">' + (r[4] === "plain" ? '<i class="sw"></i>' : "") + r[1] + '</label><select id="k_' + r[0] + '" data-k="' + r[0] + '">' +
+        h += '<div class="row" id="r_' + r[0] + '"' + (SC.shown(r[0], S) ? "" : " hidden") + '><label for="k_' + r[0] + '">' + (/^plain/.test(r[4] || "") ? '<i class="sw"></i>' : "") + r[1] + '</label><select id="k_' + r[0] + '" data-k="' + r[0] + '">' +
           r[2].map(function (o, i) { return '<option value="' + i + '"' + (String(o[0]) === String(S[r[0]]) ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") +
           "</select></div>";
       });

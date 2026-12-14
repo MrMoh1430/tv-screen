@@ -374,6 +374,8 @@
       else if (now >= new Date(+mag - 40 * 60000) && now < T("Isha")) ph = "sunset";
       f = (now - sr) / (mag - sr); // موقع الشمس على مدارها
     }
+    window.TVPHASE = ph; window.TVHIJRI = p && p.hijri;
+    if (window.TVPLAIN) window.TVPLAIN();
     var o = $("orb"), x, y;
     if (ph === "night") { x = 1500; y = 220; } else { f = Math.max(0, Math.min(1, f)); x = 1760 - f * 1600; y = 780 - Math.sin(f * Math.PI) * 730; }
     o.setAttribute("transform", "translate(" + x + " " + y + ")");

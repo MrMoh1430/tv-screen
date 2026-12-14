@@ -134,7 +134,10 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .no-prayer .dhikr,.no-weather .news{flex:1}
 .no-dhikr .prayers,.no-news .weather{flex:1}
 .sky-plain #sky{display:none}
-.sky-plain{background:var(--plain,#101626)}
+.sky-plain{background:var(--plain,#101626);background-attachment:fixed;transition:background-color 6s}
+.plain-bright{--ink:#14171f;--mute:rgba(20,23,31,.62);--line:rgba(0,0,0,.1);--panel:rgba(255,255,255,.55)}
+.plain-bright .clock,.plain-bright .clock .dates{color:var(--ink)}
+.plain-bright .match,.plain-bright .overlay{--ink:#fbf7f0;--mute:rgba(251,247,240,.62);--line:rgba(255,255,255,.12);color:var(--ink)}
 .center{justify-content:flex-start}
 
 /* خلفيات الصور */
