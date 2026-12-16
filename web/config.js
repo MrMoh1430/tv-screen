@@ -49,8 +49,10 @@
     // وضع التلفزيون الخفيف (يتفعّل تلقائيًا على التلفزيونات)
     perf: "auto",
     // مقاس الواجهة: تلقائي حسب الشاشة، وهامش الحواف للتلفزيونات اللي تقص الأطراف، وفتح Itv بعد تشغيل جهاز أندرويد
-    uiScale: "auto", overscan: 0, bootOpen: false
+    uiScale: "auto", overscan: 0, bootOpen: false,
+    // الوضع الخاص (يتفعّل بالرمز من أرقام الريموت): عدّاد اشتراك Claude
+    secretOn: false, claudeDay: 0, claudeMonth: "every", claudePlan: "pro"
   };
-  window.TV_VERSION = "1.8.0";
-  window.TV_CONFIG = { repo: "MrMoh1430/tv-screen", phoneUrl: "https://mrmoh1430.github.io/tv-screen/phone/", relay: "https://ntfy.sh/", sportsKey: "123", refreshMinutes: { prayer: 360, weather: 30, matches: 15, news: 20 } };
+  window.TV_VERSION = "1.9.0";
+  window.TV_CONFIG = { repo: "MrMoh1430/tv-screen", phoneUrl: "https://mrmoh1430.github.io/tv-screen/phone/", relay: "https://ntfy.sh/", sportsKey: "123", secretCode: "1390", refreshMinutes: { prayer: 360, weather: 30, matches: 15, news: 20 } };
 })();

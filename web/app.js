@@ -442,6 +442,44 @@
     else { if (now >= mag) ims.setDate(ims.getDate() + 1); $("rLabel").textContent = "باقي على السحور (الإمساك)"; $("rBig").textContent = span(ims - now); }
   }
 
+  // ---------- الوضع الخاص: كم يوم باقي على تجديد اشتراك Claude ----------
+  var WD = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  var PLANS = { pro: "Pro", max5: "Max 5x", max20: "Max 20x" };
+  // يوم التجديد في شهر معيّن (إذا الشهر أقصر، آخر يوم فيه)
+  function renewOn(y, m, day) { var last = new Date(y, m + 1, 0).getDate(); return new Date(y, m, Math.min(day, last)); }
+  function claudeInfo() {
+    var title = "اشتراك Claude" + (PLANS[SET.claudePlan] ? " " + PLANS[SET.claudePlan] : ""), day = +SET.claudeDay;
+    if (!day) return { title: title, big: "حدد يوم التجديد", sub: "من الإعدادات ← الوضع الخاص", n: -1, pct: 0 };
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    var y = t.getFullYear(), m = t.getMonth(), yearly = SET.claudeMonth !== "every", next, prev;
+    if (yearly) {
+      var mm = +SET.claudeMonth - 1;
+      next = renewOn(y, mm, day); if (next < t) next = renewOn(y + 1, mm, day);
+      prev = renewOn(next.getFullYear() - 1, mm, day);
+    } else {
+      next = renewOn(y, m, day); if (next < t) next = renewOn(y, m + 1, day);
+      prev = renewOn(next.getFullYear(), next.getMonth() - 1, day);
+    }
+    var n = Math.round((next - t) / 864e5), all = Math.round((next - prev) / 864e5) || 1;
+    var M = window.TV_SCHEMA.MONTHS;
+    return {
+      title: title, n: n, pct: Math.max(0, Math.min(1, n / all)),
+      big: n === 0 ? "يتجدد اليوم" : "باقي " + dayWord(n),
+      sub: n === 0 ? "" : "يتجدد " + WD[next.getDay()] + " " + ar(next.getDate()) + " " + M[next.getMonth()] + (yearly && next.getFullYear() !== y ? " " + ar(next.getFullYear()) : "")
+    };
+  }
+  window.TVCLAUDE_INFO = claudeInfo;
+  function renderClaude() {
+    var card = $("claude"), on = !!SET.secretOn;
+    card.hidden = !on; document.body.classList.toggle("has-claude", on);
+    if (!on) return;
+    var c = claudeInfo();
+    $("cTitle").textContent = c.title; $("cBig").textContent = c.big; $("cSub").textContent = c.sub;
+    card.classList.toggle("soon", c.n >= 0 && c.n <= 3);
+    $("cFill").style.width = Math.round(c.pct * 100) + "%";
+  }
+  window.TVCLAUDE = renderClaude;
+
   // ---------- التعتيم الليلي ----------
   var wakeUntil = 0; window.TVDIM = function () { dim(); };
   addEventListener("keydown", function () { wakeUntil = Date.now() + 120000; dim(); }, true);
@@ -537,7 +575,7 @@
     var now = new Date(), c = clock12(now);
     $("time").innerHTML = c.t.replace(":", '<span class="colon">:</span>') + "<small>" + c.ap + "</small>";
     $("greg").textContent = gregText(now);
-    if (todayKey(now) !== lastDay) { lastDay = todayKey(now); renderSeason(now); renderOccasion(); }
+    if (todayKey(now) !== lastDay) { lastDay = todayKey(now); renderSeason(now); renderOccasion(); renderClaude(); }
     if (state.nextPrayer) $("nextIn").textContent = span(state.nextPrayer.at - now);
     tickRamadan(); tickAlert(now); if (now.getSeconds() === 0) dim();
     if (state.kick) $("countdown").textContent = state.kick > now ? span(state.kick - now) : "جارية الآن";
