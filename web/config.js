@@ -53,6 +53,6 @@
     // الوضع الخاص (يتفعّل بالرمز من أرقام الريموت): عدّاد اشتراك Claude
     secretOn: false, claudeDay: 0, claudeMonth: "every", claudePlan: "pro"
   };
-  window.TV_VERSION = "1.9.0";
+  window.TV_VERSION = "1.9.1";
   window.TV_CONFIG = { repo: "MrMoh1430/tv-screen", phoneUrl: "https://mrmoh1430.github.io/tv-screen/phone/", relay: "https://ntfy.sh/", sportsKey: "123", secretCode: "1390", refreshMinutes: { prayer: 360, weather: 30, matches: 15, news: 20 } };
 })();

@@ -118,7 +118,7 @@
     else if (layer === "apps") { $("allApps").hidden = true; layer = "main"; if (changed) location.reload(); else focusFirst(); }
   }
   window.tvMenu = function () { if (layer === "main") openSettings(); else closeLayer(); };
-  window.tvBack = function () { if (layer !== "main") { closeLayer(); return true; } return false; };
+  window.tvBack = function () { if (pin) { pinClose(); return true; } if (layer !== "main") { closeLayer(); return true; } return false; };
 
   // ---------- التطبيقات (أندرويد) ----------
   var APPS = [];
@@ -225,6 +225,33 @@
     if (layer === "settings") { if (!on && page === "secret") page = null; buildPanel(on ? null : undefined); }
     else if (on && !S.claudeDay) openSettings("secret"); // أول مرة: نطلب يوم التجديد
   }
+  // ريموتات بدون أزرار أرقام (مثل سامسونج): السهم فوق ٥ مرات ورا بعض يفتح لوحة الرمز، وتختار الأرقام بالأسهم
+  var ups = [], pin = null;
+  function pinHtml() {
+    return '<div class="pin-box"><h2>اكتب الرمز</h2><div class="pin-digits">' + pin.d.map(function (v, i) {
+      return '<span class="' + (i === pin.i ? "on" : "") + '">' + (i < pin.i ? "•" : v) + "</span>";
+    }).join("") + '</div><p class="muted">فوق وتحت لتغيير الرقم، OK للرقم اللي بعده، رجوع للإلغاء</p></div>';
+  }
+  function pinShow() { var el = $("pinPad"); if (!el) { el = document.createElement("section"); el.id = "pinPad"; el.className = "pin"; $("stage").appendChild(el); } el.innerHTML = pinHtml(); el.hidden = false; }
+  function pinClose() { pin = null; var el = $("pinPad"); if (el) el.hidden = true; }
+  document.addEventListener("keydown", function (e) {
+    var c = e.keyCode;
+    if (pin) {
+      var k = KEYS[c]; e.preventDefault(); e.stopImmediatePropagation();
+      if (k === "back") return pinClose();
+      if (k === "up" || k === "down") pin.d[pin.i] = (pin.d[pin.i] + (k === "up" ? 1 : 9)) % 10;
+      if (k === "right" && pin.i < 3) pin.i++;
+      if (k === "left" && pin.i > 0) pin.i--;
+      if (k === "ok") {
+        if (pin.i < 3) pin.i++;
+        else { var ok = pin.d.join("") === String(C.secretCode || "1390"); pinClose(); if (ok) setSecret(!S.secretOn); else note("الرمز غلط"); return; }
+      }
+      return pinShow();
+    }
+    if (c !== 38) return;
+    var now = Date.now(); ups = ups.filter(function (t) { return now - t < 3000; }); ups.push(now);
+    if (ups.length >= 5) { ups = []; pin = { d: [0, 0, 0, 0], i: 0 }; pinShow(); e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   var typed = "", typedAt = 0;
   document.addEventListener("keydown", function (e) {
     var c = e.keyCode, d = c >= 48 && c <= 57 ? c - 48 : c >= 96 && c <= 105 ? c - 96 : -1;

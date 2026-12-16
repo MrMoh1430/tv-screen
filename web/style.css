@@ -305,3 +305,12 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 .claude-prev b{color:#f0a47f}
 .secret-note{background:rgba(150,62,34,.94);border-color:rgba(240,164,127,.6);top:90px}
 .hint{font-size:calc(21px*var(--f,1));margin:0 0 12px}
+/* لوحة الرمز بالأسهم */
+.pin{position:absolute;top:0;right:0;bottom:0;left:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
+.pin[hidden]{display:none}
+.pin-box{background:rgba(14,16,26,.97);border:1px solid rgba(217,119,87,.5);border-radius:32px;padding:40px 64px;text-align:center;color:#fff}
+.pin-box h2{font-size:calc(34px*var(--f,1));margin:0 0 24px}
+.pin-digits{display:flex;gap:22px;justify-content:center;direction:ltr;margin-bottom:22px}
+.pin-digits span{width:96px;height:120px;border-radius:20px;border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:600;font-family:Arial,sans-serif}
+.pin-digits span.on{border-color:#d97757;background:rgba(217,119,87,.22);color:#ffd2c0}
+.pin-box p{font-size:calc(22px*var(--f,1));margin:0}
