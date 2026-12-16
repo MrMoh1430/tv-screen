@@ -282,3 +282,26 @@ h2{font-size:calc(24px*var(--f,1));font-weight:600;color:var(--gold)}
 #wWind.dusty{color:#f2c46d}
 .toast{position:absolute;top:28px;left:50%;transform:translateX(-50%);z-index:30;padding:14px 34px;border-radius:40px;font-size:calc(30px*var(--f,1));font-weight:600;background:rgba(20,70,170,.92);color:#fff;border:1px solid rgba(160,200,255,.5);box-shadow:0 10px 40px rgba(0,0,0,.35);white-space:nowrap}
 .last-row .score.at{direction:rtl;font-size:calc(28px*var(--f,1))}
+/* الوضع الخاص: عدّاد اشتراك Claude (شريط نحيف بلون Claude) */
+.card.claude,.lite .card.claude{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 16px;padding:10px 28px 14px;border-radius:32px;flex:none;
+  background:linear-gradient(120deg,rgba(120,52,30,.62),rgba(36,18,12,.62));border-color:rgba(217,119,87,.5);font-size:calc(22px*var(--f,1));white-space:nowrap}
+.card.claude[hidden]{display:none!important}
+.claude>*{flex:none}
+.claude h2{font-size:calc(24px*var(--f,1))}
+.claude b{font-size:calc(30px*var(--f,1));font-weight:600;color:#f0a47f}
+.claude span:empty{display:none}
+.cl-mark{color:#d97757;font-size:calc(30px*var(--f,1));line-height:1}
+.cl-bar{position:absolute;left:28px;right:28px;bottom:6px;height:4px;border-radius:4px;background:rgba(255,255,255,.14)}
+.cl-bar i{position:absolute;top:0;right:0;bottom:0;border-radius:4px;background:#d97757}
+.claude.soon b{color:#ffb4a0}
+.theme-light .claude{background:linear-gradient(120deg,rgba(255,240,232,.9),rgba(250,228,216,.86))}
+.theme-light .claude b{color:#b4532f}
+.motion .center .claude{animation-delay:.06s}
+.has-apps.has-claude .time{font-size:calc(100px*var(--f,1)*var(--cs,1))}
+.has-apps.has-claude .venue{display:none}
+.has-apps.has-claude.has-ramadan .time{font-size:calc(86px*var(--f,1)*var(--cs,1))}
+.has-apps.has-claude.has-ramadan .last{display:none}
+.claude-prev{align-items:center;gap:18px;font-size:calc(26px*var(--f,1))}
+.claude-prev b{color:#f0a47f}
+.secret-note{background:rgba(150,62,34,.94);border-color:rgba(240,164,127,.6);top:90px}
+.hint{font-size:calc(21px*var(--f,1));margin:0 0 12px}

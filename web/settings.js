@@ -22,7 +22,7 @@
   var SC = window.TV_SCHEMA, ACCENTS = SC.ACCENTS, TEXTC = SC.TEXTC, SCHEMA = SC.SCHEMA, rgba = SC.rgba;
   var H = window.TVHOST, hasApps = !!H;
   var changed = false, page = null; // page = null يعني قائمة الأقسام
-  var LOOK = { uiScale: 1, overscan: 1, bootOpen: 1, nightDim: 1, dimLevel: 1, fontScale: 1, accent: 1, cards: 1, textColor: 1, fontWeight: 1, textShadow: 1, clockSize: 1, motion: 1, plainMode: 1, plainColor: 1, plainHue: 1, plainSat: 1, plainLight: 1, plainColor2: 1, gradDir: 1, cycleEvery: 1, plainPattern: 1, plainInk: 1, plainOccasion: 1 };
+  var LOOK = { uiScale: 1, overscan: 1, bootOpen: 1, nightDim: 1, dimLevel: 1, fontScale: 1, accent: 1, cards: 1, textColor: 1, fontWeight: 1, textShadow: 1, clockSize: 1, motion: 1, plainMode: 1, plainColor: 1, plainHue: 1, plainSat: 1, plainLight: 1, plainColor2: 1, gradDir: 1, cycleEvery: 1, plainPattern: 1, plainInk: 1, plainOccasion: 1, claudeDay: 1, claudeMonth: 1, claudePlan: 1 };
 
   function valLabel(row) {
     var v = S[row[0]], o = row[2].filter(function (x) { return x[0] === v; })[0];
@@ -40,7 +40,7 @@
   }
   function btn(act, label, extra) { return '<div class="row focusable" tabindex="-1" data-act="' + act + '"' + (extra || "") + '><span>' + label + '</span><span class="val">' + (act.indexOf("cat:") === 0 ? "‹" : "OK") + "</span></div>"; }
   var isAndroid = !!(H && H.name === "android");
-  function cats() { return SCHEMA.filter(function (g) { return (g[0] !== "apps" || hasApps) && (g[0] !== "home" || isAndroid); }); }
+  function cats() { return SCHEMA.filter(function (g) { return (g[0] !== "apps" || hasApps) && (g[0] !== "home" || isAndroid) && (g[0] !== "secret" || S.secretOn); }); }
   function summary(g) { return g[2].slice(0, 2).map(valLabel).join(" · "); }
   function buildPanel(focusCat) {
     var g = page && SCHEMA.filter(function (x) { return x[0] === page; })[0];
@@ -52,6 +52,9 @@
       if (page === "update") h += updateBox();
       if (page === "screen") h += screenBox();
       if (page === "home") h += homeBox();
+      if (page === "secret") { var ci = window.TVCLAUDE_INFO ? window.TVCLAUDE_INFO() : null;
+        h += '<div class="preview claude-prev"><span class="cl-mark">✳</span><span>' + (ci ? esc(ci.title) + " · <b>" + esc(ci.big) + "</b> · " + esc(ci.sub) : "") + '</span></div>' +
+          '<p class="muted hint">تكتب الرمز مرة ثانية بالريموت (أو تضغط «إطفاء» تحت) وينطفي الوضع الخاص.</p>'; }
       if (page === "font") h += '<div class="preview" id="fontPreview"><span class="pt">١٠:٣٠</span><span>هذا شكل الخط على الشاشة</span></div>';
       h += g[2].filter(function (r) { return SC.shown(r[0], S); }).map(rowHtml).join("");
       (g[3] || []).forEach(function (a) { h += btn(a[0], a[1]); });
@@ -74,7 +77,7 @@
     S[k] = opts[(i + dir + opts.length) % opts.length][0];
     persist(); changed = true;
     if (LOOK[k]) applyLook();
-    if (k === "sky" || k === "plainColor" || k === "plainMode") { buildPanel(); focusEl($("settings").querySelector('[data-k="' + k + '"]')); return; }
+    if (k === "sky" || k === "plainColor" || k === "plainMode" || /^claude/.test(k)) { buildPanel(); focusEl($("settings").querySelector('[data-k="' + k + '"]')); return; }
     if (k === "phoneControl") { buildPanel(); focusEl($("settings").querySelector('[data-k="phoneControl"]')); pollPhone(); return; }
     el.querySelector(".val").innerHTML = swatch(r) + "‹ <b>" + esc(valLabel(r)) + "</b> ›";
     if (k === "accent" || k === "textColor" || /^plain/.test(k)) Array.prototype.forEach.call($("settings").querySelectorAll("[data-k]"), function (e) {
@@ -87,7 +90,8 @@
     if (a.indexOf("cat:") === 0) { page = a.slice(4); return buildPanel(); }
     if (a === "back") return subBack();
     if (a === "close") return closeLayer();
-    if (a === "reset") { localStorage.removeItem("tv.settings"); location.reload(); return; }
+    if (a === "reset") return resetAll();
+    if (a === "secretOff") { setSecret(false); return; }
     if (a === "pickFav") return openApps("fav");
     if (a === "pickHide") return openApps("hide");
     if (a === "checkUpdate") return checkUpdate(true);
@@ -201,6 +205,36 @@
     });
     focusEl(best);
   }
+  // ---------- الوضع الخاص ----------
+  // يتفعّل (أو ينطفي) إذا انكتب الرمز بأزرار الأرقام في الريموت. ما يطلع في الجوال، ويبقى حتى بعد إرجاع الإعدادات للأصل
+  var SECRET = { secretOn: 1, claudeDay: 1, claudeMonth: 1, claudePlan: 1 };
+  function resetAll() {
+    var keep = {}; Object.keys(SECRET).forEach(function (k) { keep[k] = S[k]; });
+    try { localStorage.setItem("tv.settings", JSON.stringify(keep)); } catch (e) {}
+    location.reload();
+  }
+  var noteT = null;
+  function note(t) {
+    var el = $("secretNote");
+    if (!el) { el = document.createElement("div"); el.id = "secretNote"; el.className = "toast secret-note"; $("stage").appendChild(el); }
+    el.textContent = t; el.hidden = false; clearTimeout(noteT); noteT = setTimeout(function () { el.hidden = true; }, 3500);
+  }
+  function setSecret(on) {
+    S.secretOn = on; persist(); applyLook();
+    note(on ? "✳ تفعّل الوضع الخاص" : "انطفى الوضع الخاص");
+    if (layer === "settings") { if (!on && page === "secret") page = null; buildPanel(on ? null : undefined); }
+    else if (on && !S.claudeDay) openSettings("secret"); // أول مرة: نطلب يوم التجديد
+  }
+  var typed = "", typedAt = 0;
+  document.addEventListener("keydown", function (e) {
+    var c = e.keyCode, d = c >= 48 && c <= 57 ? c - 48 : c >= 96 && c <= 105 ? c - 96 : -1;
+    if (d < 0) return;
+    var now = Date.now(); if (now - typedAt > 4000) typed = ""; typedAt = now;
+    var code = String(C.secretCode || "1390");
+    typed = (typed + d).slice(-code.length);
+    if (typed === code) { typed = ""; setSecret(!S.secretOn); }
+  });
+
   var KEYS = { 37: "left", 38: "up", 39: "right", 40: "down", 13: "ok", 27: "back", 8: "back", 461: "back", 10009: "back" };
   document.addEventListener("keydown", function (e) {
     var k = KEYS[e.keyCode]; if (!k) return;
@@ -256,6 +290,7 @@
     b.classList.toggle("no-football", !S.football);
     if (window.TVDIM) window.TVDIM();
     if (window.TVFIT) window.TVFIT();
+    if (window.TVCLAUDE) window.TVCLAUDE();
     if (H && H.setBoot) H.setBoot(!!S.bootOpen);
     b.classList.toggle("sky-plain", S.sky === "plain");
     applyPlain();
@@ -329,7 +364,7 @@
     try { fetch(C.relay + topic, { method: "POST", body: JSON.stringify(body) }).catch(function () {}); } catch (e) {}
   }
   function publishState() {
-    var o = {}; Object.keys(D).forEach(function (k) { if (k !== "favApps" && k !== "hiddenApps") o[k] = S[k]; });
+    var o = {}; Object.keys(D).forEach(function (k) { if (k !== "favApps" && k !== "hiddenApps" && !SECRET[k]) o[k] = S[k]; });
     postTo("itv-" + phoneId() + "-s", { v: window.TV_VERSION, s: o, apps: hasApps, android: isAndroid });
   }
   function validValue(k, v) {
@@ -339,7 +374,7 @@
   }
   function applyRemote(msg) {
     var m; try { m = JSON.parse(msg); } catch (e) { return false; }
-    if (m.reset) { localStorage.removeItem("tv.settings"); location.reload(); return false; }
+    if (m.reset) { resetAll(); return false; }
     var look = true, any = false;
     Object.keys(m.set || {}).forEach(function (k) {
       var v = validValue(k, m.set[k]); if (v === undefined || k === "phoneControl") return;
