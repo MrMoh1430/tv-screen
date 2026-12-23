@@ -60,10 +60,6 @@
       "linear-gradient(" + (mode === "gradient" ? S.gradDir : 180) + "deg," + a + "," + b + ")");
     return { bg: (layers.length ? layers.join(",") + " " : "") + a, color: a, bright: bright };
   }
-  // الوضع الخاص: أيام الشهر بالأرقام العربية، والأشهر لاشتراك سنوي
-  var AD = "٠١٢٣٤٥٦٧٨٩", MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
-  function arN(n) { return String(n).replace(/[0-9]/g, function (d) { return AD.charAt(+d); }); }
-  var DAYS = [[0, "ما حددته"]]; for (var dd = 1; dd <= 31; dd++) DAYS.push([dd, "يوم " + arN(dd)]);
   // صفوف تظهر بس إذا لها معنى
   function shown(k, S) {
     var p = S.sky === "plain", m = S.plainMode;
@@ -163,13 +159,7 @@
     ["perf", "الحركة والأداء", [
       ["motion", "الحركة", [["calm", "حركة هادئة"], ["off", "بدون حركة"]]],
       ["perf", "الأداء", [["auto", "تلقائي"], ["lite", "خفيف وسريع"], ["full", "كل التأثيرات (للأجهزة القوية)"]]]
-    ]],
-    // يظهر بس بعد كتابة الرمز بأرقام الريموت، وما يطلع في الجوال
-    ["secret", "الوضع الخاص", [
-      ["claudeDay", "يوم تجديد اشتراك Claude", DAYS],
-      ["claudeMonth", "نوع الاشتراك", [["every", "شهري (يتجدد كل شهر)"]].concat(MONTHS.map(function (m, i) { return [i + 1, "سنوي (يتجدد في " + m + ")"]; }))],
-      ["claudePlan", "الخطة", [["pro", "Pro"], ["max5", "Max 5x"], ["max20", "Max 20x"], ["none", "بدون اسم الخطة"]]]
-    ], [["secretOff", "إطفاء الوضع الخاص"]]]
+    ]]
   ];
-  window.TV_SCHEMA = { ACCENTS: ACCENTS, TEXTC: TEXTC, PLAIN: PLAIN, SCHEMA: SCHEMA, MONTHS: MONTHS, rgba: rgba, ON: ON, plainColor: plainColor, swatchColor: swatchColor, plainBg: plainBg, shown: shown };
+  window.TV_SCHEMA = { ACCENTS: ACCENTS, TEXTC: TEXTC, PLAIN: PLAIN, SCHEMA: SCHEMA, rgba: rgba, ON: ON, plainColor: plainColor, swatchColor: swatchColor, plainBg: plainBg, shown: shown };
 })();
