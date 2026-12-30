@@ -18,7 +18,9 @@
   function getText(url) {
     return new Promise(function (ok, fail) {
       var t = setTimeout(function () { fail(new Error("timeout")); }, 12000);
-      fetch(url).then(function (r) { clearTimeout(t); if (!r.ok) throw new Error(r.status); return r.text(); }).then(ok, fail);
+      // no-store: بعض المصادر تطلب من المتصفح يحتفظ بالرد ٤ ساعات، فتعلّق النتيجة على القديم
+      fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (x) { clearTimeout(t); ok(x); }, function (e) { clearTimeout(t); fail(e); });
     });
   }
   function kickOf(e) {
@@ -39,13 +41,19 @@
     return ar(pad(h) + ":" + pad(m) + ":" + pad(s % 60));
   }
   // كل مصدر: جرّب الشبكة، ثم آخر بيانات محفوظة، ثم التجريبية
+  // المحفوظ مربوط بالمدينة والفريق، عشان ما تطلع بيانات مدينة أو فريق قديم بعد التغيير
+  var CKEY = { prayer: CITY.id, weather: CITY.id, dust: CITY.id, obs: CITY.id, next: TEAM.name, last: TEAM.name, news: SET.news };
   function source(name, fetcher, every) {
+    var key = name + (CKEY[name] ? "." + CKEY[name] : ""), fails = 0, retry = null;
     function run() {
-      fetcher().then(function (v) { state[name] = v; state.sample[name] = false; save(name, v); render(); })
+      clearTimeout(retry);
+      fetcher().then(function (v) { fails = 0; state[name] = v; state.sample[name] = false; save(key, v); render(); })
         .catch(function () {
-          if (state[name]) return;
-          var c = load(name);
-          state[name] = c || S[name]; state.sample[name] = !c; render();
+          // فشل (مثلًا التلفزيون فتح قبل الواي فاي): نعيد بعد دقيقة ثم ٢ ثم ٤... بدل انتظار الدورة كاملة
+          clearTimeout(retry); retry = setTimeout(run, Math.min(every, Math.pow(2, fails++)) * 60000);
+          if (state[name] && !state.sample[name]) return;
+          var c = load(key);
+          state[name] = c || S[name]; state.sample[name] = !c && !!S[name]; render();
         });
     }
     run(); setInterval(run, every * 60000);
@@ -65,8 +73,16 @@
   source("weather", function () {
     return getJSON("https://api.open-meteo.com/v1/forecast?latitude=" + CITY.lat + "&longitude=" + CITY.lon +
       "&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m" +
-      "&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=auto");
+      "&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=auto");
   }, C.refreshMinutes.weather);
+  // الحرارة المرصودة فعليًا في أقرب مطار (METAR كل ساعة). توقعات Open-Meteo تزيد أو تنقص درجتين أحيانًا فنصححها بها
+  if (CITY.station) source("obs", function () {
+    return getJSON("https://mesonet.agron.iastate.edu/json/current.py?station=" + CITY.station + "&network=" + CITY.net + "__ASOS").then(function (j) {
+      var o = j.last_ob || {}, f = o["airtemp[F]"], at = Date.parse(o.utc_valid);
+      if (f == null || isNaN(at)) throw new Error("obs");
+      return { t: (f - 32) * 5 / 9, at: at };
+    });
+  }, 10);
   // الغبار من خدمة جودة الهواء المجانية في Open-Meteo (إذا فشلت نكمل بدونه)
   source("dust", function () {
     return getJSON("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + CITY.lat + "&longitude=" + CITY.lon +
@@ -84,26 +100,84 @@
       if (!t) throw new Error("team"); save("teamId." + TEAM.name, t.idTeam); return t.idTeam;
     });
   }
+  // المصدر الأساسي للمباريات: ESPN (كل مباريات الفريق مع النتيجة المباشرة).
+  // TheSportsDB المجاني احتياطي فقط، لأنه يعطي آخر مباراة على أرض الفريق ويتجاهل مبارياته خارج أرضه
+  var ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
+  function espnEvent(e, slug) {
+    var c = e.competitions[0], st = (c.status || e.status).type, by = {};
+    c.competitors.forEach(function (t) { by[t.homeAway] = t; });
+    function name(t) { return t.team.id === TEAM.espn ? TEAM.name : t.team.displayName; }
+    function logo(t) { return t.team.logo || (t.team.logos && t.team.logos[0] && t.team.logos[0].href) || ""; }
+    function score(t) { var v = t.score; if (v && typeof v === "object") v = v.displayValue; return st.state === "in" || st.completed ? v : null; }
+    return { idEvent: e.id, strTimestamp: e.date, slug: slug || (e.league && e.league.slug), strLeague: (e.league && e.league.name) || "",
+      strHomeTeam: name(by.home), strAwayTeam: name(by.away), strHomeTeamBadge: logo(by.home), strAwayTeamBadge: logo(by.away),
+      intHomeScore: score(by.home), intAwayScore: score(by.away), strVenue: (c.venue && c.venue.fullName) || "",
+      state: st.state, strStatus: st.completed ? "FT" : st.state === "in" ? "LIVE" : st.state === "post" ? "PST" : "NS",
+      clock: st.name === "STATUS_HALFTIME" ? "بين الشوطين" : (c.status || e.status).displayClock || "" };
+  }
+  function espnDay(slug, day) { // day مثل 20261217
+    return getJSON(ESPN + slug + "/scoreboard?dates=" + day).then(function (j) { return (j.events || []).map(function (e) { return espnEvent(e, slug); }); });
+  }
+  var sched = null, schedAt = 0, picked = null, pickedAt = 0;
+  function espnSched() { // جدول الموسم ثقيل شوي، فنقرأه مرة كل ١٠ دقائق
+    if (sched && Date.now() - schedAt < 600000) return sched;
+    var u = ESPN + "all/teams/" + TEAM.espn + "/schedule", p;
+    schedAt = Date.now();
+    p = sched = Promise.all([getJSON(u), getJSON(u + "?fixture=true")]).then(function (r) {
+      var seen = {}, out = [];
+      r[0].events.concat(r[1].events || []).forEach(function (e) { if (!seen[e.id]) { seen[e.id] = 1; out.push(espnEvent(e)); } });
+      return out.sort(function (a, b) { return kickOf(a) - kickOf(b); });
+    });
+    p.catch(function () { if (sched === p) sched = null; });
+    return p;
+  }
+  function pick(list) {
+    var next = null, last = null, now = Date.now();
+    list.forEach(function (e) {
+      if (e.strStatus === "FT") last = e;
+      else if (!next && (e.state === "in" || e.state === "pre") && kickOf(e) > now - LIVE_MS) next = e;
+    });
+    return { next: next, last: last };
+  }
+  var LIVE_MS = 3.5 * 3600000; // أقصى مدة نعتبر المباراة فيها ممكن تكون جارية
+  function espnMatches() {
+    if (!TEAM.espn) return Promise.reject(new Error("no espn id"));
+    if (picked && Date.now() - pickedAt < 20000) return picked;
+    var p; pickedAt = Date.now();
+    p = picked = espnSched().then(function (list) {
+      var cur = list.filter(function (e) { var d = Date.now() - kickOf(e); return e.strStatus !== "FT" && d > -600000 && d < LIVE_MS; })[0];
+      if (!cur) return pick(list);
+      // وقت المباراة: نأخذ النتيجة المباشرة من صفحة اليوم (اليوم عندهم بتوقيت شرق أمريكا)
+      return espnDay(cur.slug, new Date(+kickOf(cur) - 5 * 3600000).toISOString().slice(0, 10).replace(/-/g, "")).then(function (day) {
+        day.forEach(function (e) { if (e.idEvent === cur.idEvent) ["intHomeScore", "intAwayScore", "state", "strStatus", "clock"].forEach(function (k) { cur[k] = e[k]; }); });
+        return pick(list);
+      }, function () { return pick(list); });
+    });
+    p.catch(function () { if (picked === p) picked = null; });
+    return p;
+  }
+  function need(v) { if (!v) throw new Error("none"); return v; }
   if (SET.football) source("next", function () {
-    return teamId().then(function (id) { return getJSON(SDB + "eventsnext.php?id=" + id); }).then(function (j) {
-      if (!j.events || !j.events.length) throw new Error("none"); return j.events[0];
+    return espnMatches().then(function (m) { return need(m.next); }).catch(function () {
+      return teamId().then(function (id) { return getJSON(SDB + "eventsnext.php?id=" + id); }).then(function (j) { return need(j.events && j.events[0]); });
     });
   }, C.refreshMinutes.matches);
   if (SET.football) source("last", function () {
-    return teamId().then(function (id) { return getJSON(SDB + "eventslast.php?id=" + id); }).then(function (j) {
-      if (!j.results || !j.results.length) throw new Error("none"); return j.results[0];
+    return espnMatches().then(function (m) { return need(m.last); }).catch(function () {
+      return teamId().then(function (id) { return getJSON(SDB + "eventslast.php?id=" + id); }).then(function (j) {
+        var v = need(j.results && j.results[0]), old = (!state.sample.last && state.last) || load("last." + TEAM.name);
+        return old && kickOf(old) > kickOf(v) ? old : v; // الاحتياطي ما يرجّعنا لنتيجة أقدم
+      });
     });
   }, C.refreshMinutes.matches);
 
-  // نتائج مباريات الدوري اليوم (نفس دوري مباراة فريقك)
-  function leagueId() { return (state.next && state.next.idLeague) || (state.last && state.last.idLeague) || "4668"; }
+  // نتائج مباريات دوري روشن اليوم
   function localDay(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   if (SET.football && SET.leagueToday) source("today", function () {
-    var now = new Date(), days = [localDay(now), new Date(+now - 864e5).toISOString().slice(0, 10), now.toISOString().slice(0, 10)];
-    days = days.filter(function (d, i) { return days.indexOf(d) === i; });
-    return Promise.all(days.map(function (d) {
-      return getJSON(SDB + "eventsday.php?d=" + d + "&l=" + leagueId()).then(function (j) { return j.events || []; }, function () { return []; });
-    })).then(function (lists) {
+    var now = new Date(), days = [localDay(now), localDay(new Date(+now - 864e5))];
+    return Promise.all(days.map(function (d) { return espnDay("ksa.1", d.replace(/-/g, "")); })).catch(function () {
+      return Promise.all(days.map(function (d) { return getJSON(SDB + "eventsday.php?d=" + d + "&l=4668").then(function (j) { return j.events || []; }); }));
+    }).then(function (lists) {
       var seen = {}, out = [];
       [].concat.apply([], lists).forEach(function (e) {
         if (seen[e.idEvent]) return; seen[e.idEvent] = 1;
@@ -113,6 +187,12 @@
       return out;
     });
   }, 10);
+  // وقت مباراة فريقك نحدّث النتيجة كل دقيقة، وأول ما تخلص تنتقل لـ"آخر نتيجة"
+  if (SET.football) setInterval(function () {
+    var d = state.kick ? Date.now() - state.kick : -1;
+    if (d < 0 || d > LIVE_MS || state.sample.next) return;
+    runners.next(); runners.last();
+  }, 60000);
 
   // الأخبار: نقرأ RSS مباشرة، وإذا منعها المتصفح (CORS) نمرّ عبر rss2json المجاني
   function cleanTitle(t, s) { if (s && t.slice(-s.length) === s) t = t.slice(0, -s.length).replace(/\s*-\s*$/, ""); return t; }
@@ -136,14 +216,14 @@
   var TEAMS = { "Al-Hilal": "الهلال", "Al-Nassr": "النصر", "Al-Ittihad": "الاتحاد", "Al-Ahli": "الأهلي", "Al-Ahli Saudi": "الأهلي",
     "Al-Qadsiah": "القادسية", "Al-Shabab": "الشباب", "Al-Ettifaq": "الاتفاق", "Al-Taawoun": "التعاون", "Al-Fateh": "الفتح",
     "Al-Fayha": "الفيحاء", "Al-Khaleej": "الخليج", "Al-Riyadh": "الرياض", "Al-Kholood": "الخلود", "Al-Okhdood": "الأخدود",
-    "Damac": "ضمك", "Al-Hazem": "الحزم", "Al-Najma": "النجمة", "NEOM": "نيوم", "Neom": "نيوم", "Shabab Al-Ahli Dubai": "شباب الأهلي دبي" };
-  var LEAGUES = { "Saudi-Arabian Pro League": "دوري روشن", "AFC Champions League Elite": "أبطال آسيا للنخبة",
+    "Damac": "ضمك", "Abha": "أبها", "Al-Diriyah": "الدرعية", "Al-Faisaly": "الفيصلي", "Neom SC": "نيوم", "Al-Hazem": "الحزم", "Al-Najma": "النجمة", "NEOM": "نيوم", "Neom": "نيوم", "Shabab Al-Ahli Dubai": "شباب الأهلي دبي" };
+  var LEAGUES = { "Saudi-Arabian Pro League": "دوري روشن", "Saudi Pro League": "دوري روشن", "AFC Champions League Elite": "أبطال آسيا للنخبة",
     "AFC Champions League": "أبطال آسيا", "Saudi King's Cup": "كأس الملك", "King's Cup": "كأس الملك", "Saudi Super Cup": "السوبر السعودي",
     "FIFA Club World Cup": "كأس العالم للأندية" };
   // أندية آسيا والخليج (الأسماء تختلف كتابتها، فنقارن بدون شرطات ومسافات)
   var MORE = { "Al Ain": "العين", "Al Wahda": "الوحدة", "Al Jazira": "الجزيرة", "Sharjah": "الشارقة", "Al Sharjah": "الشارقة",
     "Shabab Al Ahli": "شباب الأهلي", "Al Wasl": "الوصل", "Al Nasr Dubai": "النصر الإماراتي", "Al Duhail": "الدحيل", "Al Sadd": "السد",
-    "Al Gharafa": "الغرافة", "Al Rayyan": "الريان", "Al Arabi": "العربي", "Al Wakrah": "الوكرة", "Al Shorta": "الشرطة",
+    "Al Gharafa": "الغرافة", "Al Shamal": "الشمال", "Neftchi Fergana": "نفتشي فرغانة", "Al Rayyan": "الريان", "Al Arabi": "العربي", "Al Wakrah": "الوكرة", "Al Shorta": "الشرطة",
     "Al Zawraa": "الزوراء", "Al Quwa Al Jawiya": "القوة الجوية", "Al Kuwait": "الكويت", "Al Qadsia": "القادسية الكويتي",
     "Al Seeb": "السيب", "Al Muharraq": "المحرق", "Al Faisaly": "الفيصلي", "Al Wehdat": "الوحدات", "Al Hussein": "الحسين",
     "Esteghlal": "استقلال طهران", "Persepolis": "برسبوليس", "Tractor": "تراكتور", "Sepahan": "سباهان", "Nasaf": "ناساف",
@@ -208,11 +288,29 @@
       storm: cloud + '<path d="M34 48l-6 9h6l-4 8" stroke="#f6c453" stroke-width="3" fill="none"/>' };
     return '<svg viewBox="0 0 64 64" aria-hidden="true">' + g[kind] + "</svg>";
   }
+  // حرارة التوقعات في لحظة معيّنة (بين الساعتين)، عشان الرقم ما يعلّق على آخر تحديث لو انقطع النت
+  function modelAt(w, ms) {
+    var h = w.hourly, off = (w.utc_offset_seconds || 0) * 1000; if (!h || !h.time) return null;
+    var x = (ms - (Date.parse(h.time[0] + ":00Z") - off)) / 3600000;
+    if (x < 0 && x > -3) x = 0;
+    var i = Math.floor(x), a = h.temperature_2m[i], b = h.temperature_2m[i + 1];
+    if (a == null) return null;
+    return { t: b == null ? a : a + (b - a) * (x - i), code: h.weather_code[i] };
+  }
+  function tempNow(w) {
+    var now = Date.now(), m = modelAt(w, now), o = state.obs, t = m ? m.t : w.current.temperature_2m;
+    if (!o || now - o.at > 150 * 60000) return t;
+    var then = modelAt(w, o.at), diff = then ? o.t - then.t : 0;
+    if (!m || !then) return o.t;
+    return Math.abs(diff) <= 8 ? t + diff : t; // فرق أكبر من كذا غالبًا قراءة خربانة
+  }
   function renderWeather() {
     var w = state.weather; if (!w) return;
-    var c = w.current, k = WC(c.weather_code);
+    var c = w.current, h = modelAt(w, Date.now()), temp = Math.round(tempNow(w));
+    var old = c.time && Date.now() - (Date.parse(c.time + ":00Z") - (w.utc_offset_seconds || 0) * 1000) > 90 * 60000;
+    var k = WC(old && h ? h.code : c.weather_code);
     $("wIcon").innerHTML = icon(k[1]);
-    $("wTemp").textContent = ar(Math.round(c.temperature_2m)) + "°";
+    $("wTemp").textContent = ar(temp) + "°";
     $("wDesc").textContent = k[0] + " · رطوبة " + ar(c.relative_humidity_2m) + "٪";
     var wind = "رياح " + (c.wind_direction_10m != null ? windDir(c.wind_direction_10m) + " " : "") + ar(Math.round(c.wind_speed_10m || 0)) + " كم/س";
     var du = state.dust, dt = "";
@@ -220,15 +318,20 @@
     if (!/^غبار/.test(dt) && c.wind_gusts_10m > 40) dt = "هبّات " + ar(Math.round(c.wind_gusts_10m));
     $("wWind").textContent = wind + (dt && dt !== "الجو صافٍ من الغبار" ? " · " + dt : "");
     $("wWind").className = "muted" + (/^غبار/.test(dt) ? " dusty" : "");
-    $("wDays").innerHTML = w.daily.time.slice(0, SET.weatherDays).map(function (d, i) {
-      var name = i === 0 ? "اليوم" : FMT_WD.format(new Date(d + "T12:00:00"));
-      return "<div>" + esc(name) + icon(WC(w.daily.weather_code[i])[1]) + "<div>" + ar(Math.round(w.daily.temperature_2m_max[i])) +
-        '°</div><div class="lo">' + ar(Math.round(w.daily.temperature_2m_min[i])) + "°</div></div>";
+    var from = Math.max(0, w.daily.time.indexOf(localDay(new Date()))); // بيانات أمس المحفوظة ما تنحسب "اليوم"
+    $("wDays").innerHTML = w.daily.time.slice(from, from + SET.weatherDays).map(function (d, n) {
+      var i = from + n, hi = Math.round(w.daily.temperature_2m_max[i]), lo = Math.round(w.daily.temperature_2m_min[i]);
+      if (n === 0) { hi = Math.max(hi, temp); lo = Math.min(lo, temp); }
+      var name = n === 0 ? "اليوم" : FMT_WD.format(new Date(d + "T12:00:00"));
+      return "<div>" + esc(name) + icon(WC(w.daily.weather_code[i])[1]) + "<div>" + ar(hi) +
+        '°</div><div class="lo">' + ar(lo) + "°</div></div>";
     }).join("");
   }
 
   function windDir(deg) { return ["شمالية", "شمالية شرقية", "شرقية", "جنوبية شرقية", "جنوبية", "جنوبية غربية", "غربية", "شمالية غربية"][Math.round(deg / 45) % 8]; }
 
+  // كل رقم جنب فريقه (الأول يمين) سواء الأرقام عربية أو إنجليزية
+  function scoreHtml(e) { return '<bdi dir="rtl"><bdi>' + ar(+e.intHomeScore) + "</bdi> - <bdi>" + ar(+e.intAwayScore) + "</bdi></bdi>"; }
   function renderMatch() {
     var n = state.next;
     if (n) {
@@ -239,10 +342,10 @@
         put($("away"), badge(n.strAwayTeam, n.strAwayTeamBadge, fav(n.strAwayTeam)));
       }
       $("league").textContent = LEAGUES[n.strLeague] || n.strLeague || "";
-      var ts = n.strTimestamp || (n.dateEvent + "T" + (n.strTime || "00:00:00"));
-      state.kick = new Date(/(Z|[+-]\d\d:?\d\d)$/.test(ts) ? ts : ts + "Z"); // توقيت TheSportsDB عالمي UTC
-      if (isNaN(state.kick)) state.kick = null;
-      $("kickoff").textContent = FMT_KO.format(state.kick);
+      state.kick = kickOf(n);
+      var live = n.state === "in";
+      $("matchTitle").textContent = "مباراة " + TEAM.ar + (live ? "" : " القادمة");
+      $("kickoff").textContent = live ? "جارية الآن" + (n.clock ? " · " + ar(n.clock) : "") : state.kick ? FMT_KO.format(state.kick) : "";
       $("venue").textContent = n.strVenue ? "الملعب: " + n.strVenue : "";
     }
     renderLast();
@@ -254,11 +357,11 @@
     if (l) {
       var h = +l.intHomeScore, a = +l.intAwayScore, mine = l.strHomeTeam === TEAM.name ? h - a : a - h;
       out.push(["آخر نتيجة", "<span>" + esc(teamAr(l.strHomeTeam)) + '</span><span class="score ' + (mine > 0 ? "win" : mine < 0 ? "loss" : "") + '">' +
-        ar(h) + " - " + ar(a) + "</span><span>" + esc(teamAr(l.strAwayTeam)) + "</span>"]);
+        scoreHtml(l) + "</span><span>" + esc(teamAr(l.strAwayTeam)) + "</span>"]);
     }
     if (SET.leagueToday && !state.sample.today) (state.today || []).forEach(function (e) {
       var done = e.intHomeScore != null && e.intHomeScore !== "" && e.intAwayScore != null && e.intAwayScore !== "", k = kickOf(e);
-      var mid = done ? ar(e.intHomeScore) + " - " + ar(e.intAwayScore) : (k ? clock12(k).t + " " + clock12(k).ap : "");
+      var off = /^(PST|CANC|ABD)$/.test(e.strStatus || ""), mid = off ? "مؤجلة" : done ? scoreHtml(e) : (k ? clock12(k).t + " " + clock12(k).ap : "");
       out.push([(done && !/^(FT|AET|PEN|Match Finished)$/i.test(e.strStatus || "FT") ? "الدوري اليوم · جارية" : "الدوري اليوم"),
         "<span>" + esc(teamAr(e.strHomeTeam)) + '</span><span class="score' + (done ? "" : " at") + '">' + mid + "</span><span>" + esc(teamAr(e.strAwayTeam)) + "</span>"]);
     });
@@ -283,7 +386,7 @@
 
   function render() {
     renderPrayer(); renderWeather(); renderMatch(); renderNews(); renderRamadan(); renderOccasion(); sky();
-    var anySample = Object.keys(state.sample).some(function (k) { return state.sample[k] && k !== "dust" && k !== "today"; });
+    var anySample = Object.keys(state.sample).some(function (k) { return state.sample[k]; });
     $("sampleNote").hidden = !anySample;
     if (dSet && adhkarSet().length !== dSet.length) nextDhikr();
     setTimeout(noOverlap, 300);
@@ -442,44 +545,6 @@
     else { if (now >= mag) ims.setDate(ims.getDate() + 1); $("rLabel").textContent = "باقي على السحور (الإمساك)"; $("rBig").textContent = span(ims - now); }
   }
 
-  // ---------- الوضع الخاص: كم يوم باقي على تجديد اشتراك Claude ----------
-  var WD = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-  var PLANS = { pro: "Pro", max5: "Max 5x", max20: "Max 20x" };
-  // يوم التجديد في شهر معيّن (إذا الشهر أقصر، آخر يوم فيه)
-  function renewOn(y, m, day) { var last = new Date(y, m + 1, 0).getDate(); return new Date(y, m, Math.min(day, last)); }
-  function claudeInfo() {
-    var title = "اشتراك Claude" + (PLANS[SET.claudePlan] ? " " + PLANS[SET.claudePlan] : ""), day = +SET.claudeDay;
-    if (!day) return { title: title, big: "حدد يوم التجديد", sub: "من الإعدادات ← الوضع الخاص", n: -1, pct: 0 };
-    var t = new Date(); t.setHours(0, 0, 0, 0);
-    var y = t.getFullYear(), m = t.getMonth(), yearly = SET.claudeMonth !== "every", next, prev;
-    if (yearly) {
-      var mm = +SET.claudeMonth - 1;
-      next = renewOn(y, mm, day); if (next < t) next = renewOn(y + 1, mm, day);
-      prev = renewOn(next.getFullYear() - 1, mm, day);
-    } else {
-      next = renewOn(y, m, day); if (next < t) next = renewOn(y, m + 1, day);
-      prev = renewOn(next.getFullYear(), next.getMonth() - 1, day);
-    }
-    var n = Math.round((next - t) / 864e5), all = Math.round((next - prev) / 864e5) || 1;
-    var M = window.TV_SCHEMA.MONTHS;
-    return {
-      title: title, n: n, pct: Math.max(0, Math.min(1, n / all)),
-      big: n === 0 ? "يتجدد اليوم" : "باقي " + dayWord(n),
-      sub: n === 0 ? "" : "يتجدد " + WD[next.getDay()] + " " + ar(next.getDate()) + " " + M[next.getMonth()] + (yearly && next.getFullYear() !== y ? " " + ar(next.getFullYear()) : "")
-    };
-  }
-  window.TVCLAUDE_INFO = claudeInfo;
-  function renderClaude() {
-    var card = $("claude"), on = !!SET.secretOn;
-    card.hidden = !on; document.body.classList.toggle("has-claude", on);
-    if (!on) return;
-    var c = claudeInfo();
-    $("cTitle").textContent = c.title; $("cBig").textContent = c.big; $("cSub").textContent = c.sub;
-    card.classList.toggle("soon", c.n >= 0 && c.n <= 3);
-    $("cFill").style.width = Math.round(c.pct * 100) + "%";
-  }
-  window.TVCLAUDE = renderClaude;
-
   // ---------- التعتيم الليلي ----------
   var wakeUntil = 0; window.TVDIM = function () { dim(); };
   addEventListener("keydown", function () { wakeUntil = Date.now() + 120000; dim(); }, true);
@@ -570,15 +635,21 @@
     else el.hidden = true;
   }
 
+  function countText(now) {
+    var n = state.next || {};
+    if (n.state === "in" && n.intHomeScore != null) return scoreHtml(n);
+    if (state.kick > now) return span(state.kick - now);
+    return now - state.kick < 2.25 * 3600000 ? "جارية الآن" : "انتهت";
+  }
   var lastDay = "";
   function tick() {
     var now = new Date(), c = clock12(now);
     $("time").innerHTML = c.t.replace(":", '<span class="colon">:</span>') + "<small>" + c.ap + "</small>";
     $("greg").textContent = gregText(now);
-    if (todayKey(now) !== lastDay) { lastDay = todayKey(now); renderSeason(now); renderOccasion(); renderClaude(); }
+    if (todayKey(now) !== lastDay) { lastDay = todayKey(now); renderSeason(now); renderOccasion(); }
     if (state.nextPrayer) $("nextIn").textContent = span(state.nextPrayer.at - now);
     tickRamadan(); tickAlert(now); if (now.getSeconds() === 0) dim();
-    if (state.kick) $("countdown").textContent = state.kick > now ? span(state.kick - now) : "جارية الآن";
+    if (state.kick) $("countdown").innerHTML = countText(now);
     // يوم جديد: نجيب مواقيت اليوم (مرة كل ١٠ دقائق إذا ما فيه نت)
     if (state.prayer && state.prayer.day && state.prayer.day !== todayKey() && now - (state.prayerTry || 0) > 600000) {
       state.prayerTry = +now; runners.prayer();
@@ -607,6 +678,7 @@
   $("matchTitle").textContent = "مباراة " + TEAM.ar + " القادمة";
   tick(); setInterval(tick, 1000); setTimeout(dim, 1500);
   setInterval(function () { renderPrayer(); sky(); }, 60000);
+  setInterval(renderWeather, 600000); // الحرارة تمشي مع الوقت حتى لو انقطع النت
   nextDhikr(); setInterval(nextDhikr, SET.dhikrEvery * 1000);
   setInterval(function () { newsIdx++; renderNews(); }, 9000);
   setInterval(function () { lastIdx++; renderLast(); }, 8000);

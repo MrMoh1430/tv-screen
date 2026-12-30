@@ -12,8 +12,8 @@
   window.SET = S;
   function persist() { try { localStorage.setItem("tv.settings", JSON.stringify(S)); } catch (e) {} }
   window.TVSET = {
-    city: function () { var c = K.cities.filter(function (x) { return x[0] === S.city; })[0] || K.cities[0]; return { id: c[0], ar: c[1], lat: c[2], lon: c[3] }; },
-    team: function () { var t = K.teams.filter(function (x) { return x[0] === S.team; })[0] || K.teams[0]; return { name: t[0], ar: t[1], id: t[2] || "" }; },
+    city: function () { var c = K.cities.filter(function (x) { return x[0] === S.city; })[0] || K.cities[0]; return { id: c[0], ar: c[1], lat: c[2], lon: c[3], station: c[4] || "", net: c[5] || "SA" }; },
+    team: function () { var t = K.teams.filter(function (x) { return x[0] === S.team; })[0] || K.teams[0]; return { name: t[0], ar: t[1], id: t[2] || "", espn: t[3] || "" }; },
     newsUrl: function () { var n = K.news.filter(function (x) { return x[0] === S.news; })[0] || K.news[0]; return n[2].replace("{team}", encodeURIComponent(TVSET.team().ar)); },
     newsName: function () { var n = K.news.filter(function (x) { return x[0] === S.news; })[0] || K.news[0]; return n[1]; }
   };
@@ -22,7 +22,7 @@
   var SC = window.TV_SCHEMA, ACCENTS = SC.ACCENTS, TEXTC = SC.TEXTC, SCHEMA = SC.SCHEMA, rgba = SC.rgba;
   var H = window.TVHOST, hasApps = !!H;
   var changed = false, page = null; // page = null يعني قائمة الأقسام
-  var LOOK = { uiScale: 1, overscan: 1, bootOpen: 1, nightDim: 1, dimLevel: 1, fontScale: 1, accent: 1, cards: 1, textColor: 1, fontWeight: 1, textShadow: 1, clockSize: 1, motion: 1, plainMode: 1, plainColor: 1, plainHue: 1, plainSat: 1, plainLight: 1, plainColor2: 1, gradDir: 1, cycleEvery: 1, plainPattern: 1, plainInk: 1, plainOccasion: 1, claudeDay: 1, claudeMonth: 1, claudePlan: 1 };
+  var LOOK = { uiScale: 1, overscan: 1, bootOpen: 1, nightDim: 1, dimLevel: 1, fontScale: 1, accent: 1, cards: 1, textColor: 1, fontWeight: 1, textShadow: 1, clockSize: 1, motion: 1, plainMode: 1, plainColor: 1, plainHue: 1, plainSat: 1, plainLight: 1, plainColor2: 1, gradDir: 1, cycleEvery: 1, plainPattern: 1, plainInk: 1, plainOccasion: 1 };
 
   function valLabel(row) {
     var v = S[row[0]], o = row[2].filter(function (x) { return x[0] === v; })[0];
@@ -40,7 +40,7 @@
   }
   function btn(act, label, extra) { return '<div class="row focusable" tabindex="-1" data-act="' + act + '"' + (extra || "") + '><span>' + label + '</span><span class="val">' + (act.indexOf("cat:") === 0 ? "‹" : "OK") + "</span></div>"; }
   var isAndroid = !!(H && H.name === "android");
-  function cats() { return SCHEMA.filter(function (g) { return (g[0] !== "apps" || hasApps) && (g[0] !== "home" || isAndroid) && (g[0] !== "secret" || S.secretOn); }); }
+  function cats() { return SCHEMA.filter(function (g) { return (g[0] !== "apps" || hasApps) && (g[0] !== "home" || isAndroid); }); }
   function summary(g) { return g[2].slice(0, 2).map(valLabel).join(" · "); }
   function buildPanel(focusCat) {
     var g = page && SCHEMA.filter(function (x) { return x[0] === page; })[0];
@@ -52,9 +52,6 @@
       if (page === "update") h += updateBox();
       if (page === "screen") h += screenBox();
       if (page === "home") h += homeBox();
-      if (page === "secret") { var ci = window.TVCLAUDE_INFO ? window.TVCLAUDE_INFO() : null;
-        h += '<div class="preview claude-prev"><span class="cl-mark">✳</span><span>' + (ci ? esc(ci.title) + " · <b>" + esc(ci.big) + "</b> · " + esc(ci.sub) : "") + '</span></div>' +
-          '<p class="muted hint">تكتب الرمز مرة ثانية بالريموت (أو تضغط «إطفاء» تحت) وينطفي الوضع الخاص.</p>'; }
       if (page === "font") h += '<div class="preview" id="fontPreview"><span class="pt">١٠:٣٠</span><span>هذا شكل الخط على الشاشة</span></div>';
       h += g[2].filter(function (r) { return SC.shown(r[0], S); }).map(rowHtml).join("");
       (g[3] || []).forEach(function (a) { h += btn(a[0], a[1]); });
@@ -77,7 +74,7 @@
     S[k] = opts[(i + dir + opts.length) % opts.length][0];
     persist(); changed = true;
     if (LOOK[k]) applyLook();
-    if (k === "sky" || k === "plainColor" || k === "plainMode" || /^claude/.test(k)) { buildPanel(); focusEl($("settings").querySelector('[data-k="' + k + '"]')); return; }
+    if (k === "sky" || k === "plainColor" || k === "plainMode") { buildPanel(); focusEl($("settings").querySelector('[data-k="' + k + '"]')); return; }
     if (k === "phoneControl") { buildPanel(); focusEl($("settings").querySelector('[data-k="phoneControl"]')); pollPhone(); return; }
     el.querySelector(".val").innerHTML = swatch(r) + "‹ <b>" + esc(valLabel(r)) + "</b> ›";
     if (k === "accent" || k === "textColor" || /^plain/.test(k)) Array.prototype.forEach.call($("settings").querySelectorAll("[data-k]"), function (e) {
@@ -91,7 +88,6 @@
     if (a === "back") return subBack();
     if (a === "close") return closeLayer();
     if (a === "reset") return resetAll();
-    if (a === "secretOff") { setSecret(false); return; }
     if (a === "pickFav") return openApps("fav");
     if (a === "pickHide") return openApps("hide");
     if (a === "checkUpdate") return checkUpdate(true);
@@ -118,7 +114,7 @@
     else if (layer === "apps") { $("allApps").hidden = true; layer = "main"; if (changed) location.reload(); else focusFirst(); }
   }
   window.tvMenu = function () { if (layer === "main") openSettings(); else closeLayer(); };
-  window.tvBack = function () { if (pin) { pinClose(); return true; } if (layer !== "main") { closeLayer(); return true; } return false; };
+  window.tvBack = function () { if (layer !== "main") { closeLayer(); return true; } return false; };
 
   // ---------- التطبيقات (أندرويد) ----------
   var APPS = [];
@@ -205,62 +201,10 @@
     });
     focusEl(best);
   }
-  // ---------- الوضع الخاص ----------
-  // يتفعّل (أو ينطفي) إذا انكتب الرمز بأزرار الأرقام في الريموت. ما يطلع في الجوال، ويبقى حتى بعد إرجاع الإعدادات للأصل
-  var SECRET = { secretOn: 1, claudeDay: 1, claudeMonth: 1, claudePlan: 1 };
   function resetAll() {
-    var keep = {}; Object.keys(SECRET).forEach(function (k) { keep[k] = S[k]; });
-    try { localStorage.setItem("tv.settings", JSON.stringify(keep)); } catch (e) {}
+    try { localStorage.removeItem("tv.settings"); } catch (e) {}
     location.reload();
   }
-  var noteT = null;
-  function note(t) {
-    var el = $("secretNote");
-    if (!el) { el = document.createElement("div"); el.id = "secretNote"; el.className = "toast secret-note"; $("stage").appendChild(el); }
-    el.textContent = t; el.hidden = false; clearTimeout(noteT); noteT = setTimeout(function () { el.hidden = true; }, 3500);
-  }
-  function setSecret(on) {
-    S.secretOn = on; persist(); applyLook();
-    note(on ? "✳ تفعّل الوضع الخاص" : "انطفى الوضع الخاص");
-    if (layer === "settings") { if (!on && page === "secret") page = null; buildPanel(on ? null : undefined); }
-    else if (on && !S.claudeDay) openSettings("secret"); // أول مرة: نطلب يوم التجديد
-  }
-  // ريموتات بدون أزرار أرقام (مثل سامسونج): السهم فوق ٥ مرات ورا بعض يفتح لوحة الرمز، وتختار الأرقام بالأسهم
-  var ups = [], pin = null;
-  function pinHtml() {
-    return '<div class="pin-box"><h2>اكتب الرمز</h2><div class="pin-digits">' + pin.d.map(function (v, i) {
-      return '<span class="' + (i === pin.i ? "on" : "") + '">' + (i < pin.i ? "•" : v) + "</span>";
-    }).join("") + '</div><p class="muted">فوق وتحت لتغيير الرقم، OK للرقم اللي بعده، رجوع للإلغاء</p></div>';
-  }
-  function pinShow() { var el = $("pinPad"); if (!el) { el = document.createElement("section"); el.id = "pinPad"; el.className = "pin"; $("stage").appendChild(el); } el.innerHTML = pinHtml(); el.hidden = false; }
-  function pinClose() { pin = null; var el = $("pinPad"); if (el) el.hidden = true; }
-  document.addEventListener("keydown", function (e) {
-    var c = e.keyCode;
-    if (pin) {
-      var k = KEYS[c]; e.preventDefault(); e.stopImmediatePropagation();
-      if (k === "back") return pinClose();
-      if (k === "up" || k === "down") pin.d[pin.i] = (pin.d[pin.i] + (k === "up" ? 1 : 9)) % 10;
-      if (k === "right" && pin.i < 3) pin.i++;
-      if (k === "left" && pin.i > 0) pin.i--;
-      if (k === "ok") {
-        if (pin.i < 3) pin.i++;
-        else { var ok = pin.d.join("") === String(C.secretCode || "1390"); pinClose(); if (ok) setSecret(!S.secretOn); else note("الرمز غلط"); return; }
-      }
-      return pinShow();
-    }
-    if (c !== 38) return;
-    var now = Date.now(); ups = ups.filter(function (t) { return now - t < 3000; }); ups.push(now);
-    if (ups.length >= 5) { ups = []; pin = { d: [0, 0, 0, 0], i: 0 }; pinShow(); e.preventDefault(); e.stopImmediatePropagation(); }
-  }, true);
-  var typed = "", typedAt = 0;
-  document.addEventListener("keydown", function (e) {
-    var c = e.keyCode, d = c >= 48 && c <= 57 ? c - 48 : c >= 96 && c <= 105 ? c - 96 : -1;
-    if (d < 0) return;
-    var now = Date.now(); if (now - typedAt > 4000) typed = ""; typedAt = now;
-    var code = String(C.secretCode || "1390");
-    typed = (typed + d).slice(-code.length);
-    if (typed === code) { typed = ""; setSecret(!S.secretOn); }
-  });
 
   var KEYS = { 37: "left", 38: "up", 39: "right", 40: "down", 13: "ok", 27: "back", 8: "back", 461: "back", 10009: "back" };
   document.addEventListener("keydown", function (e) {
@@ -317,7 +261,6 @@
     b.classList.toggle("no-football", !S.football);
     if (window.TVDIM) window.TVDIM();
     if (window.TVFIT) window.TVFIT();
-    if (window.TVCLAUDE) window.TVCLAUDE();
     if (H && H.setBoot) H.setBoot(!!S.bootOpen);
     b.classList.toggle("sky-plain", S.sky === "plain");
     applyPlain();
@@ -391,7 +334,7 @@
     try { fetch(C.relay + topic, { method: "POST", body: JSON.stringify(body) }).catch(function () {}); } catch (e) {}
   }
   function publishState() {
-    var o = {}; Object.keys(D).forEach(function (k) { if (k !== "favApps" && k !== "hiddenApps" && !SECRET[k]) o[k] = S[k]; });
+    var o = {}; Object.keys(D).forEach(function (k) { if (k !== "favApps" && k !== "hiddenApps") o[k] = S[k]; });
     postTo("itv-" + phoneId() + "-s", { v: window.TV_VERSION, s: o, apps: hasApps, android: isAndroid });
   }
   function validValue(k, v) {
