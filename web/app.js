@@ -271,7 +271,8 @@
     if (!next) { var f = hm(p.timings.Fajr); f.setDate(f.getDate() + 1); next = { name: "الفجر", at: f }; }
     state.nextPrayer = next;
     $("nextName").textContent = "باقي على " + next.name;
-    $("hijri").textContent = ar(p.hijri.day) + " " + p.hijri.month + " " + ar(p.hijri.year) + "هـ";
+    var h = hijriNow();
+    $("hijri").textContent = ar(h.day) + " " + h.month + " " + ar(h.year) + "هـ";
   }
 
   var WC = function (c) {
@@ -477,7 +478,7 @@
       else if (now >= new Date(+mag - 40 * 60000) && now < T("Isha")) ph = "sunset";
       f = (now - sr) / (mag - sr); // موقع الشمس على مدارها
     }
-    window.TVPHASE = ph; window.TVHIJRI = p && p.hijri;
+    window.TVPHASE = ph; window.TVHIJRI = hijriNow();
     if (window.TVPLAIN) window.TVPLAIN();
     var o = $("orb"), x, y;
     if (ph === "night") { x = 1500; y = 220; } else { f = Math.max(0, Math.min(1, f)); x = 1760 - f * 1600; y = 780 - Math.sin(f * Math.PI) * 730; }
@@ -498,27 +499,42 @@
   // ---------- الساعة والتحجيم ----------
 
   // ---------- رمضان والأعياد ----------
-  // نحوّل التاريخ الهجري للميلادي من Aladhan (أم القرى) ونحفظه، وإذا ما فيه نت نقرّب
-  var HG = load("hg") || {}, hgAsked = {};
-  function hijriToDate(d, m, y) {
-    var key = d + "-" + m + "-" + y;
-    if (HG[key]) { var p = HG[key].split("-"); return new Date(+p[2], +p[1] - 1, +p[0]); }
-    if (!hgAsked[key]) {
-      hgAsked[key] = 1;
-      getJSON("https://api.aladhan.com/v1/hToG/" + pad(d) + "-" + pad(m) + "-" + y + "?calendarMethod=UAQ").then(function (j) {
-        HG[key] = j.data.date || j.data.gregorian.date; save("hg", HG); renderRamadan();
-      }).catch(function () {});
+  // تقويم أم القرى لسنوات ١٤٤٨–١٤٦٢ داخل التطبيق: لكل سنة ١٢ بت (محرم أولًا)، ١ = الشهر ٣٠ يوم و٠ = ٢٩.
+  // كذا التاريخ والعدّاد صح حتى لو النت مقطوع أو البيانات المحفوظة من يوم قديم
+  var HY = 1448, HSTART = Date.UTC(2026, 5, 16), HBITS = [1461, 694, 2646, 3661, 2853, 2898, 2922, 1453, 686, 2351, 1175, 1611, 1701, 1708, 2774];
+  var HMONTHS = ["مُحَرَّم", "صَفَر", "رَبيع الأوّل", "رَبيع الثاني", "جُمادى الأولى", "جُمادى الآخرة", "رَجَب", "شَعْبان", "رَمَضان", "شَوّال", "ذوالقعدة", "ذوالحجة"];
+  function hLen(y, m) { return 29 + (HBITS[y - HY] >> (12 - m) & 1); }
+  function localHijri(t) {
+    var n = Math.round((Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) - HSTART) / 864e5);
+    if (n < 0) return null;
+    for (var y = HY; y < HY + HBITS.length; y++) for (var m = 1; m <= 12; m++) {
+      if (n < hLen(y, m)) return { day: n + 1, m: m, month: HMONTHS[m - 1], year: y };
+      n -= hLen(y, m);
     }
-    var h = state.prayer.hijri, diff = ((y - h.year) * 12 + (m - h.m)) * 29.53 + (d - h.day);
+    return null;
+  }
+  // هجري اليوم: من Aladhan إذا كانت بياناته لليوم نفسه، وإلا من الجدول
+  function hijriNow() {
+    var p = state.prayer;
+    if (p && p.hijri && p.hijri.m && p.day === todayKey()) return p.hijri;
+    return localHijri(new Date()) || (p && p.hijri) || null;
+  }
+  function hijriToDate(d, m, y) {
+    if (y >= HY && y < HY + HBITS.length) {
+      var n = d - 1, s = new Date(HSTART);
+      for (var i = HY; i <= y; i++) for (var k = 1; k <= (i === y ? m - 1 : 12); k++) n += hLen(i, k);
+      return new Date(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate() + n);
+    }
+    var h = hijriNow(), diff = ((y - h.year) * 12 + (m - h.m)) * 29.53 + (d - h.day); // بعد نهاية الجدول: تقريب
     var t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + Math.round(diff)); return t;
   }
   function daysTo(dt) { var t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((dt - t) / 864e5); }
   function dayWord(n) { return n === 1 ? "يوم واحد" : n === 2 ? "يومين" : ar(n) + (n <= 10 ? " أيام" : " يوم"); }
   function renderRamadan() {
-    var card = $("ramadan"), p = state.prayer;
+    var card = $("ramadan"), p = state.prayer, h = hijriNow();
     state.iftar = null;
-    if (!SET.showRamadan || !p || !p.hijri || !p.hijri.m) { card.hidden = true; document.body.classList.remove("has-ramadan"); return; }
-    var m = +p.hijri.m, d = +p.hijri.day, y = +p.hijri.year, title = "", big = "", sub = "";
+    if (!SET.showRamadan || !p || !h) { card.hidden = true; document.body.classList.remove("has-ramadan"); return; }
+    var m = +h.m, d = +h.day, y = +h.year, title = "", big = "", sub = "";
     if (m === 9) {
       title = "رمضان مبارك";
       var eid = daysTo(hijriToDate(1, 10, y)); if (eid > 0) sub = "العيد بعد " + dayWord(eid);
@@ -528,7 +544,9 @@
     else {
       var ram = daysTo(hijriToDate(1, 9, m < 9 ? y : y + 1)), adha = m === 12 && d < 10 || m < 12 ? daysTo(hijriToDate(10, 12, y)) : 999;
       if (adha > 0 && adha < ram && adha <= SET.ramadanLead) { title = "باقي على عيد الأضحى"; big = dayWord(adha); }
-      else if (ram > 0 && ram <= SET.ramadanLead) { title = "باقي على رمضان"; big = dayWord(ram); }
+      // الأيام الكاملة الباقية قبل رمضان، بدون عدّ ١ رمضان نفسه. وآخر يوم من شعبان "غدًا" بدل صفر
+      else if (ram === 1) { title = "رمضان"; big = "غدًا"; }
+      else if (ram > 0 && ram <= SET.ramadanLead) { title = "باقي على رمضان"; big = dayWord(ram - 1); }
     }
     document.body.classList.toggle("has-ramadan", !!title);
     if (!title) { card.hidden = true; return; }
@@ -613,9 +631,9 @@
     return "";
   }
   function renderOccasion() {
-    var el = $("occasion"), p = state.prayer;
-    if (!SET.showOccasions || !p || !p.hijri || !p.hijri.m) { el.hidden = true; return; }
-    var m = +p.hijri.m, d = +p.hijri.day, today = occasionFor(m, d), tm = d < 29 ? occasionFor(m, d + 1) : "", txt = "";
+    var el = $("occasion"), h = hijriNow();
+    if (!SET.showOccasions || !h) { el.hidden = true; return; }
+    var m = +h.m, d = +h.day, today = occasionFor(m, d), tm = d < 29 ? occasionFor(m, d + 1) : "", txt = "";
     var big = tm && !/^(عشر|صيام ست|أيام التشريق|الأيام البيض)/.test(tm);
     if (today && !(big && /^(عشر|صيام ست)/.test(today))) txt = "اليوم: " + today;
     else if (big || (tm && !today && /^الأيام البيض/.test(tm))) txt = "غدًا: " + tm;
@@ -646,7 +664,7 @@
     var now = new Date(), c = clock12(now);
     $("time").innerHTML = c.t.replace(":", '<span class="colon">:</span>') + "<small>" + c.ap + "</small>";
     $("greg").textContent = gregText(now);
-    if (todayKey(now) !== lastDay) { lastDay = todayKey(now); renderSeason(now); renderOccasion(); }
+    if (todayKey(now) !== lastDay) { lastDay = todayKey(now); renderSeason(now); renderOccasion(); renderPrayer(); renderRamadan(); sky(); }
     if (state.nextPrayer) $("nextIn").textContent = span(state.nextPrayer.at - now);
     tickRamadan(); tickAlert(now); if (now.getSeconds() === 0) dim();
     if (state.kick) $("countdown").innerHTML = countText(now);
